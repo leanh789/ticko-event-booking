@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ticko — Event Booking Platform + AI Chatbot
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) · Tailwind v4 + shadcn/ui · Supabase · Vercel AI SDK v7 + Gemini.
+Kiến trúc & quy tắc: xem [`quy_t_c_ki_n_tr_c_d_n_ai_context.md`](./quy_t_c_ki_n_tr_c_d_n_ai_context.md).
 
-First, run the development server:
+## Chạy local
 
 ```bash
+npm install
+cp .env.example .env.local          # điền URL + key từ Supabase Cloud (Project Settings → API)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Dự án dùng **Supabase Cloud** — không cần Docker Desktop.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Tạo database trên Supabase Cloud
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Cách 1 — SQL Editor (không cần CLI):** tạo project trên supabase.com, mở SQL Editor, chạy lần lượt
+`supabase/migrations/*.sql` (theo thứ tự tên file) rồi `supabase/seed.sql` (dữ liệu mẫu, tuỳ chọn).
 
-## Learn More
+**Cách 2 — Supabase CLI (kết nối tới project cloud):**
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run db:login                    # đăng nhập Supabase (mở trình duyệt)
+npm run db:link -- --project-ref <project-ref>   # project-ref nằm trong URL dashboard
+npm run db:push                     # đẩy migration mới lên cloud
+npm run db:seed                     # đẩy migration + chạy seed.sql (chỉ chạy 1 lần, tránh trùng dữ liệu)
+npm run db:types                    # sinh lại src/types/database.types.ts từ schema trên cloud
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Tạo tài khoản admin
+Đăng ký một tài khoản trên web, sau đó chạy trong SQL Editor:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
 
-## Deploy on Vercel
+## Thanh toán PayOS
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Đăng ký tại [my.payos.vn](https://my.payos.vn), liên kết tài khoản ngân hàng (tiền chuyển khoản về thẳng tài khoản này), tạo **Kênh thanh toán** và lấy `Client ID`, `API Key`, `Checksum Key`.
+2. Điền vào `.env.local`: `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys), rồi khởi động lại `npm run dev`.
+3. Chạy migration `supabase/migrations/20261205000002_payos.sql` (`npm run db:push` hoặc SQL Editor).
+4. **Webhook** (khuyến nghị): trong kênh thanh toán PayOS, đặt Webhook URL là `https://<domain>/api/payos/webhook`. Khi chạy local, dùng tunnel HTTPS (vd. `ngrok http 3000`) để PayOS gọi được tới máy bạn.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Luồng: Đặt vé → giữ vé (`pending`) → chuyển sang trang QR của PayOS → khi tiền về, webhook (hoặc lúc người mua quay lại trang *Vé của tôi*, server hỏi trực tiếp PayOS) gọi `confirm_booking_payment` → `paid` + mã QR vé. Trình duyệt không bao giờ tự đánh dấu đã thanh toán được. Link thanh toán hết hạn sau 15 phút; bấm *Thanh toán* lại sẽ tạo link mới.
+
+## Cấu trúc chính
+
+| Đường dẫn | Vai trò |
+|---|---|
+| `supabase/migrations/` | Bảng, RLS, RPC `create_booking` (khoá dòng `FOR UPDATE` → chống overselling), `cancel_booking`, `confirm_booking_payment` (chỉ service_role) |
+| `src/proxy.ts` + `src/lib/supabase/middleware.ts` | Refresh session, chặn `/my-tickets`, `/admin` khi chưa đăng nhập (Next 16 đổi `middleware` → `proxy`) |
+| `src/lib/supabase/{client,server}.ts` | Supabase client cho browser / server |
+| `src/lib/data/events.ts` | Truy vấn đọc (dùng chung cho page và AI tools) |
+| `src/actions/` | Server Actions: auth, CRUD sự kiện/hạng vé (admin), đặt vé/thanh toán/huỷ |
+| `src/lib/validations/` | Zod schema cho form + action |
+| `src/lib/ai/{tools,prompts}.ts` | Tools `searchEvents`, `getEventDetails`, `getMyBookings` + system prompt chống bịa đặt |
+| `src/app/api/chat/route.ts` | Endpoint streaming cho chatbot |
+| `src/lib/payos.ts` + `src/app/api/payos/webhook/route.ts` | Tạo link thanh toán PayOS, nhận webhook (kiểm tra chữ ký) |
+| `src/components/chatbot/` | `ChatWidget`, `ChatMessage` |
+
+## Ghi chú
+- Với Cache Components, mọi component đọc `cookies()`/Supabase phải nằm trong `<Suspense>`.
+- `next.config.ts` cho phép ảnh banner từ mọi host HTTPS; hãy thu hẹp `remotePatterns` khi lên production.
