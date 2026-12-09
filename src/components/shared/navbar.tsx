@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 import { LogoMark } from "./logo"
+import { ThemeToggle } from "./theme-toggle"
 
 const NAV_LINKS = [
   { href: "/events", label: "Sự kiện" },
@@ -40,9 +41,12 @@ export function Navbar() {
           ))}
         </nav>
 
-        <Suspense fallback={<div className="h-10 w-44 animate-pulse rounded-full bg-muted" />}>
-          <NavAuth />
-        </Suspense>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Suspense fallback={<div className="h-10 w-44 animate-pulse rounded-full bg-muted" />}>
+            <NavAuth />
+          </Suspense>
+        </div>
       </div>
 
       <nav className="-mx-1 flex gap-1 overflow-x-auto text-sm md:hidden">

@@ -132,7 +132,7 @@ async function BookingTable({ searchParams }: Pick<PageProps<"/admin/bookings">,
                 </td>
                 <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
                   <p>Đặt: {formatDateTimeSeconds(b.created_at)}</p>
-                  {b.paid_at && <p className="text-emerald-700">Trả: {formatDateTimeSeconds(b.paid_at)}</p>}
+                  {b.paid_at && <p className="text-emerald-700 dark:text-emerald-400">Trả: {formatDateTimeSeconds(b.paid_at)}</p>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   {b.status === "pending" && b.payment_order_code && <CheckPaymentButton bookingId={b.id} />}

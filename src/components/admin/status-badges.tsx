@@ -4,14 +4,14 @@ import type { BookingStatus, EventStatus } from "@/types"
 const pill = "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
 
 const BOOKING: Record<BookingStatus, { label: string; className: string }> = {
-  pending: { label: "Chờ thanh toán", className: "bg-amber-500/15 text-amber-700" },
-  paid: { label: "Đã thanh toán", className: "bg-emerald-500/15 text-emerald-700" },
+  pending: { label: "Chờ thanh toán", className: "bg-amber-500/15 text-amber-700 dark:text-amber-400" },
+  paid: { label: "Đã thanh toán", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
   cancelled: { label: "Đã huỷ", className: "bg-muted text-muted-foreground" },
 }
 
 const EVENT: Record<EventStatus, { label: string; className: string }> = {
   draft: { label: "Nháp", className: "bg-muted text-muted-foreground" },
-  published: { label: "Đang mở bán", className: "bg-emerald-500/15 text-emerald-700" },
+  published: { label: "Đang mở bán", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
   cancelled: { label: "Đã huỷ", className: "bg-destructive/10 text-destructive" },
 }
 
@@ -45,11 +45,11 @@ export const LOG_RESULT_HINT: Record<string, string> = {
 }
 
 function resultTone(result: string): string {
-  if (result === "PAID") return "bg-emerald-500/15 text-emerald-700"
+  if (result === "PAID") return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
   if (["ERROR", "BOOKING_CANCELLED", "AMOUNT_MISMATCH", "PAYOS_UNDERPAID", "PAYOS_FAILED"].includes(result)) {
     return "bg-destructive/10 text-destructive"
   }
-  if (["LINK_CREATED", "PAYOS_PENDING", "PAYOS_PROCESSING"].includes(result)) return "bg-sky-500/15 text-sky-700"
+  if (["LINK_CREATED", "PAYOS_PENDING", "PAYOS_PROCESSING"].includes(result)) return "bg-sky-500/15 text-sky-700 dark:text-sky-400"
   return "bg-muted text-muted-foreground"
 }
 

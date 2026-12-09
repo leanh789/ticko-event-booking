@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono, Newsreader } from "next/font/google"
 
 import { Toaster } from "@/components/ui/sonner"
+import { THEME_INIT_SCRIPT } from "@/lib/theme-script"
 
 import "./globals.css"
 
@@ -23,7 +24,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="vi"
       className={`${sans.variable} ${mono.variable} ${serif.variable} h-full antialiased`}
+      // The inline script below adds the `dark` class before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background">
         {children}
         <Toaster position="top-center" richColors />

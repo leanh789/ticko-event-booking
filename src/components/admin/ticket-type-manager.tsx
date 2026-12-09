@@ -117,7 +117,7 @@ export function TicketTypeManager({ eventId, tickets }: { eventId: string; ticke
                         onClick={onSaveEdit}
                         disabled={pending}
                         aria-label="Lưu"
-                        className="mr-3 text-emerald-700 disabled:opacity-50"
+                        className="mr-3 text-emerald-700 dark:text-emerald-400 disabled:opacity-50"
                       >
                         <Check className="size-4" />
                       </button>

@@ -9,7 +9,7 @@ Tài liệu này định nghĩa kiến trúc hệ thống, cấu trúc cơ sở 
 | Lớp | Công nghệ | Ghi chú |
 |---|---|---|
 | Framework | **Next.js 16.5** (App Router, TypeScript, Turbopack) | Bật `cacheComponents` + `partialPrefetching`. `middleware` đổi tên thành **`proxy`** (`src/proxy.ts`). Đọc `node_modules/next/dist/docs/` trước khi viết code. |
-| UI | **React 19.3**, Tailwind CSS v4, shadcn/ui (Base UI), lucide-react, sonner (toast) | |
+| UI | **React 19.3**, Tailwind CSS v4, shadcn/ui (Base UI), lucide-react, sonner (toast) | Giao diện sáng/tối: class `dark` trên `<html>`, tự viết (không dùng `ThemeProvider` của next-themes). |
 | Backend & DB | **Supabase Cloud** (PostgreSQL, Auth, RLS) qua `@supabase/ssr` | Không dùng Docker; migration đẩy bằng Supabase CLI hoặc SQL Editor. |
 | AI Chatbot | **Vercel AI SDK v7** + Google Gemini (`@ai-sdk/google`) | Tool Calling truy vấn dữ liệu thật từ Supabase. |
 | Thanh toán | **PayOS** (`@payos/node` v2): chuyển khoản QR ngân hàng | Webhook có chữ ký HMAC + kiểm tra lại khi khách quay về. Tiền về thẳng tài khoản ngân hàng liên kết với kênh PayOS. |
@@ -95,7 +95,7 @@ src/
 │   └── admin.ts                   # adminCheckPayment
 ├── components/
 │   ├── ui/                        # shadcn/ui
-│   ├── shared/                    # Navbar, Footer, EventCard, Logo
+│   ├── shared/                    # Navbar, Footer, EventCard, Logo, ThemeToggle
 │   ├── events/                    # TicketSelector, BookingActions, PaymentReturn, AccountTabs…
 │   ├── admin/                     # AdminNav, EventForm, TicketTypeManager, CheckPaymentButton, status-badges
 │   ├── auth/                      # AuthForm
@@ -108,7 +108,9 @@ src/
 │   ├── payos.ts                   # getPayOS, confirmPayment, settlePayment
 │   ├── payment-log.ts             # logPayment → payment_logs + console
 │   ├── auth.ts                    # getCurrentUser, requireUser, requireAdmin
-│   └── format.ts                  # định dạng tiền, ngày giờ (Asia/Ho_Chi_Minh)
+│   ├── format.ts                  # định dạng tiền, ngày giờ (Asia/Ho_Chi_Minh)
+│   ├── theme-script.ts            # script inline đặt theme trước khi trang hiện (dùng ở app/layout.tsx)
+│   └── theme.ts                   # hook useTheme() (client): đọc/đổi theme, lưu localStorage
 └── types/                         # database.types.ts (Supabase) + index.ts (type dẫn xuất)
 scripts/payos-webhook.mjs          # npm run payos:webhook -- <url>: đăng ký Webhook URL với PayOS
 supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
@@ -127,6 +129,12 @@ supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
   * Đọc thời gian hoặc số ngẫu nhiên (`Date.now()`, `new Date()`) trong Server Component phải sau `await io()` (`next/cache`). `createClient()` phía server đã gọi `io()` sẵn.
   * Route mới cần `npx next typegen` (hoặc chạy `dev`) để có type `PageProps<"/route">`.
 * **UI/UX:** Tailwind CSS + shadcn/ui, responsive mobile và desktop. Văn bản giao diện bằng tiếng Việt.
+* **Sáng/tối (dark mode):**
+  * Màu luôn dùng token (`bg-background`, `text-foreground`, `bg-muted`, `border`…). Token tối định nghĩa trong `.dark` ở `globals.css`.
+  * Màu cố định (vd. `text-emerald-700`) phải kèm biến thể tối (`dark:text-emerald-400`).
+  * Utility tự viết có màu cố định cần nhánh `:where(.dark) &` (xem `hero-panel`, `glass`).
+  * Theme lưu ở `localStorage` (`theme`), chưa chọn thì theo hệ điều hành. Không đọc theme bằng cookie ở server (sẽ làm mất static prerender).
+  * Component cần biết theme dùng `useTheme()` từ `@/lib/theme`. Chỉ đổi icon thì dùng class `dark:` để tránh lệch hydration.
 
 ### 4.2. Quy tắc Bảo mật & Supabase
 
@@ -200,8 +208,22 @@ Chọn vé → createBooking (RPC create_booking: giữ vé, đơn pending)
 * **Trang quản trị mở rộng:** tab Tổng quan / Sự kiện / Đơn hàng / Log thanh toán; doanh thu thực; sửa hạng vé an toàn (`update_ticket_type`); admin kiểm tra thanh toán với PayOS.
 * **Log thanh toán bền vững:** bảng `payment_logs` + `logPayment()` ở mọi bước (webhook, return, manual, admin, checkout, cancel).
 * **Trang người dùng:** tách "Lịch sử thanh toán" khỏi "Vé của tôi"; Vé của tôi chỉ còn đơn chờ và vé đã thanh toán.
+* **Giao diện sáng/tối:** nút đổi theme ở Navbar và trang admin, không nháy khi tải trang, đồng bộ giữa các tab, toast theo theme.
 
 ### Việc còn mở
 * Tự huỷ đơn `pending` quá hạn để trả vé về kho (cần `pg_cron` hoặc job định kỳ).
 * Trang đang mở chưa tự cập nhật khi webhook về (cần Supabase Realtime hoặc polling).
 * Gửi email vé sau khi thanh toán.
+
+## 7. Skills cho AI (Claude Code)
+
+Skill là bộ hướng dẫn cho Claude Code, đặt trong `.claude/skills/<tên>/SKILL.md`. Skill **không tự chạy** như một chương trình: Claude gọi nó khi công việc khớp với phần mô tả, hoặc người dùng gọi tay bằng `/<tên-skill>`. Skill chỉ có tác dụng khi làm việc qua Claude Code trong project này.
+
+| Skill | Dùng khi | Làm gì |
+|---|---|---|
+| `update-architecture-doc` | Sau khi xong tính năng mới hoặc đổi cấu trúc (route, page, action, migration, RPC, dependency, biến môi trường, tích hợp, quy tắc, luồng) | Xem `git diff`, cập nhật đúng mục trong file này, kiểm chứng tên file/hàm/bảng tồn tại thật, cập nhật ngày "Cập nhật lần cuối" và §6 |
+
+### Quy tắc đi kèm
+* `AGENTS.md` (mục *Project rules*, được nạp ở mọi phiên) yêu cầu chạy `update-architecture-doc` trước khi báo cáo xong việc. Bỏ qua với sửa lỗi nhỏ, đổi style hay đổi chữ.
+* Skill **không** chạy khi sửa code thủ công hoặc bằng công cụ AI khác. Khi đó gọi tay `/update-architecture-doc`, hoặc tự cập nhật file này.
+* Thêm skill mới: tạo `.claude/skills/<tên>/SKILL.md` (frontmatter `name`, `description`) rồi ghi vào bảng trên.

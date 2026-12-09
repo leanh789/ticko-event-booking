@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Vé của tôi" }
 
 const STATUS: Record<BookingStatus, { label: string; className: string }> = {
   pending: { label: "Chờ thanh toán", className: "bg-brand/15 text-brand" },
-  paid: { label: "Đã thanh toán", className: "bg-emerald-500/15 text-emerald-700" },
+  paid: { label: "Đã thanh toán", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
   cancelled: { label: "Đã huỷ", className: "bg-muted text-muted-foreground" },
 }
 

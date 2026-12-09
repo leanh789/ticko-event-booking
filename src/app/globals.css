@@ -138,6 +138,10 @@
 /* ---------- Template-inspired utilities ---------- */
 @utility hero-panel {
   background: linear-gradient(180deg, oklch(0.72 0 0) 0%, oklch(0.86 0 0) 45%, oklch(0.96 0 0) 100%);
+
+  :where(.dark) & {
+    background: linear-gradient(180deg, oklch(0.36 0 0) 0%, oklch(0.25 0 0) 45%, oklch(0.18 0 0) 100%);
+  }
 }
 
 @utility glass {
@@ -145,6 +149,11 @@
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid oklch(1 0 0 / 0.6);
+
+  :where(.dark) & {
+    background: oklch(0.2 0 0 / 0.55);
+    border-color: oklch(1 0 0 / 0.12);
+  }
 }
 
 @utility dot-sep {

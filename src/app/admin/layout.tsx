@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import { AdminNav } from "@/components/admin/admin-nav"
 import { LogoMark } from "@/components/shared/logo"
+import { ThemeToggle } from "@/components/shared/theme-toggle"
 import { requireAdmin } from "@/lib/auth"
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
@@ -17,6 +18,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             + Sự kiện mới
           </Link>
           <Link href="/" className="hover:underline">Về trang chủ</Link>
+          <ThemeToggle />
         </nav>
       </header>
       <div className="mb-8 border-b pb-3">
