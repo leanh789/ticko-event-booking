@@ -2,90 +2,106 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 
-import { listAllEvents } from "@/lib/data/events"
-import { formatDateTime } from "@/lib/format"
+import { BookingStatusBadge, LOG_SOURCE_LABEL, LogResultBadge } from "@/components/admin/status-badges"
+import { getAdminOverview } from "@/lib/data/admin"
+import { formatDateTimeSeconds, formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { EventStatus } from "@/types"
 
 export const metadata: Metadata = { title: "Quản trị" }
-
-const STATUS: Record<EventStatus, string> = {
-  draft: "bg-muted text-muted-foreground",
-  published: "bg-emerald-500/15 text-emerald-700",
-  cancelled: "bg-destructive/10 text-destructive",
-}
 
 export default function AdminPage() {
   return (
     <Suspense fallback={<div className="h-96 animate-pulse rounded-[28px] bg-muted" />}>
-      <Dashboard />
+      <Overview />
     </Suspense>
   )
 }
 
-async function Dashboard() {
-  const events = await listAllEvents()
-  const tickets = events.flatMap((e) => e.ticket_types)
-  const sold = tickets.reduce((s, t) => s + (t.total_quantity - t.available_quantity), 0)
-  const revenue = tickets.reduce((s, t) => s + (t.total_quantity - t.available_quantity) * t.price, 0)
+async function Overview() {
+  const o = await getAdminOverview()
 
   const stats = [
-    { label: "Sự kiện", value: events.length.toLocaleString("vi-VN") },
-    { label: "Đang mở bán", value: events.filter((e) => e.status === "published").length.toLocaleString("vi-VN") },
-    { label: "Vé đã giữ/bán", value: sold.toLocaleString("vi-VN") },
-    { label: "Doanh thu ước tính", value: `${(revenue / 1_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}tr ₫` },
+    { label: "Doanh thu (đã thanh toán)", value: formatPrice(o.revenue), href: "/admin/bookings?status=paid" },
+    { label: "Vé đã bán", value: o.ticketsSold.toLocaleString("vi-VN"), href: "/admin/bookings?status=paid" },
+    { label: "Đơn chờ thanh toán", value: o.pendingCount.toLocaleString("vi-VN"), href: "/admin/bookings?status=pending" },
+    {
+      label: "Sự kiện đang mở bán",
+      value: `${o.publishedCount} / ${o.eventCount}`,
+      href: "/admin/events",
+    },
   ]
 
   return (
     <div className="space-y-8">
       <div className="hero-panel grid gap-3 rounded-[32px] p-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="glass rounded-3xl p-5">
+          <Link key={s.label} href={s.href} className="glass rounded-3xl p-5 transition-opacity hover:opacity-80">
             <p className="text-[11px] tracking-wider text-foreground/70 uppercase">— {s.label}</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{s.value}</p>
-          </div>
+            <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums">{s.value}</p>
+          </Link>
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-[28px] border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/60 text-left text-muted-foreground">
-            <tr>
-              <th className="px-5 py-3 font-medium">Sự kiện</th>
-              <th className="px-5 py-3 font-medium">Thời gian</th>
-              <th className="px-5 py-3 font-medium">Trạng thái</th>
-              <th className="px-5 py-3 font-medium">Vé còn</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((e) => (
-              <tr key={e.id} className="border-t hover:bg-muted/40">
-                <td className="px-5 py-3">
-                  <Link href={`/admin/events/${e.id}`} className="font-medium hover:underline">
-                    {e.title}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">{e.category}</p>
-                </td>
-                <td className="px-5 py-3 whitespace-nowrap">{formatDateTime(e.start_time)}</td>
-                <td className="px-5 py-3">
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS[e.status])}>
-                    {e.status}
-                  </span>
-                </td>
-                <td className="px-5 py-3 tabular-nums">
-                  {e.ticket_types.reduce((s, t) => s + t.available_quantity, 0)}
-                </td>
-              </tr>
+      {o.problemCount > 0 && (
+        <Link
+          href="/admin/logs?problems=1"
+          className="block rounded-2xl border border-destructive/30 bg-destructive/5 px-5 py-4 text-sm"
+        >
+          <span className="font-semibold text-destructive">⚠ {o.problemCount} sự cố thanh toán</span>{" "}
+          <span className="text-muted-foreground">
+            (lỗi xử lý, tiền về cho đơn đã huỷ, hoặc trả thiếu). Bấm để xem chi tiết.
+          </span>
+        </Link>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-[28px] border p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Đơn hàng mới nhất</h2>
+            <Link href="/admin/bookings" className="text-sm underline underline-offset-4">Xem tất cả</Link>
+          </div>
+          <ul className="divide-y">
+            {o.recentBookings.map((b) => (
+              <li key={b.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{b.events?.title ?? "Sự kiện đã xoá"}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {b.profiles?.full_name ?? "Khách"} · {formatDateTimeSeconds(b.created_at)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="font-semibold tabular-nums">{formatPrice(b.total_amount)}</span>
+                  <BookingStatusBadge status={b.status} />
+                </div>
+              </li>
             ))}
-            {events.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-5 py-10 text-center text-muted-foreground">
-                  Chưa có sự kiện.
-                </td>
-              </tr>
+            {o.recentBookings.length === 0 && <li className="py-6 text-center text-muted-foreground">Chưa có đơn.</li>}
+          </ul>
+        </section>
+
+        <section className="rounded-[28px] border p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold">Log thanh toán gần đây</h2>
+            <Link href="/admin/logs" className="text-sm underline underline-offset-4">Xem tất cả</Link>
+          </div>
+          <ul className="divide-y">
+            {o.recentLogs.map((l) => (
+              <li key={l.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{LOG_SOURCE_LABEL[l.source] ?? l.source}</p>
+                  <p className={cn("truncate text-xs text-muted-foreground", "font-mono")}>
+                    {formatDateTimeSeconds(l.created_at)}
+                    {l.order_code ? ` · #${l.order_code}` : ""}
+                  </p>
+                </div>
+                <LogResultBadge result={l.result} />
+              </li>
+            ))}
+            {o.recentLogs.length === 0 && (
+              <li className="py-6 text-center text-muted-foreground">Chưa có log thanh toán.</li>
             )}
-          </tbody>
-        </table>
+          </ul>
+        </section>
       </div>
     </div>
   )

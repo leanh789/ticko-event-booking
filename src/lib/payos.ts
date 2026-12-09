@@ -1,7 +1,8 @@
 import "server-only"
 
-import { PayOS } from "@payos/node"
+import { PayOS, type PaymentLinkStatus } from "@payos/node"
 
+import { logPayment, type PaymentLogSource } from "@/lib/payment-log"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 let client: PayOS | undefined
@@ -52,4 +53,26 @@ export async function confirmPayment(
     console.error(`[payos] order ${orderCode}: ${result} (amount ${amount}, ref ${reference})`)
   }
   return result
+}
+
+/**
+ * Asks PayOS for the real status of an order and, if the money arrived,
+ * marks the booking paid. Never trusts anything the browser sends.
+ * Every check is written to payment_logs with its source.
+ */
+export async function settlePayment(
+  orderCode: number,
+  source: PaymentLogSource,
+  bookingId?: string,
+): Promise<PaymentLinkStatus> {
+  const link = await getPayOS().paymentRequests.get(orderCode)
+
+  if (link.status === "PAID") {
+    const reference = link.transactions.at(-1)?.reference ?? link.id
+    const result = await confirmPayment(orderCode, link.amountPaid, reference)
+    await logPayment({ source, result, bookingId, orderCode, amount: link.amountPaid, reference })
+  } else {
+    await logPayment({ source, result: `PAYOS_${link.status}`, bookingId, orderCode, amount: link.amount })
+  }
+  return link.status
 }

@@ -2,12 +2,13 @@
 
 import { randomInt } from "node:crypto"
 
-import type { PaymentLinkStatus } from "@payos/node"
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
+import { z } from "zod"
 
 import { getCurrentUser } from "@/lib/auth"
-import { confirmPayment, getPayOS, PAYMENT_LINK_TTL_MINUTES } from "@/lib/payos"
+import { errorText, logPayment } from "@/lib/payment-log"
+import { confirmPayment, getPayOS, PAYMENT_LINK_TTL_MINUTES, settlePayment } from "@/lib/payos"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { bookingIdSchema, bookingSchema } from "@/lib/validations/booking"
@@ -81,19 +82,6 @@ async function getOwnBooking(bookingId: unknown) {
   return { ok: true, booking, supabase } as const
 }
 
-/**
- * Asks PayOS for the real status of an order and, if the money arrived,
- * marks the booking paid. Never trusts anything the browser sends.
- */
-async function settleFromPayOS(orderCode: number): Promise<PaymentLinkStatus> {
-  const link = await getPayOS().paymentRequests.get(orderCode)
-  if (link.status === "PAID") {
-    const reference = link.transactions.at(-1)?.reference ?? link.id
-    await confirmPayment(orderCode, link.amountPaid, reference)
-  }
-  return link.status
-}
-
 /** 13-digit ms timestamp + 3 random digits: unique, and < Number.MAX_SAFE_INTEGER. */
 function newOrderCode(): number {
   return Number(`${Date.now()}${randomInt(0, 1000).toString().padStart(3, "0")}`)
@@ -132,7 +120,7 @@ export async function startPayment(
     // An older link exists: it may have been paid just before expiring.
     // Settle it first, and cancel it so it can't be paid after we replace it.
     if (booking.payment_order_code) {
-      const status = await settleFromPayOS(booking.payment_order_code)
+      const status = await settlePayment(booking.payment_order_code, "checkout", booking.id)
       if (status === "PAID") {
         revalidatePath("/my-tickets")
         return { ok: true, data: { checkoutUrl: null } }
@@ -148,7 +136,8 @@ export async function startPayment(
 
     if (amount <= 0) {
       await admin.from("bookings").update({ payment_order_code: orderCode }).eq("id", booking.id)
-      await confirmPayment(orderCode, 0, "FREE")
+      const result = await confirmPayment(orderCode, 0, "FREE")
+      await logPayment({ source: "checkout", result, bookingId: booking.id, orderCode, amount: 0, message: "Đơn miễn phí" })
       revalidatePath("/my-tickets")
       return { ok: true, data: { checkoutUrl: null } }
     }
@@ -187,15 +176,33 @@ export async function startPayment(
       throw new Error(error.message)
     }
 
+    await logPayment({ source: "checkout", result: "LINK_CREATED", bookingId: booking.id, orderCode, amount })
     return { ok: true, data: { checkoutUrl: link.checkoutUrl } }
   } catch (err) {
-    console.error("[payos] startPayment failed:", err)
+    await logPayment({
+      source: "checkout",
+      result: "ERROR",
+      bookingId: booking.id,
+      message: `Tạo link thanh toán thất bại: ${errorText(err)}`,
+    })
     return { ok: false, error: "Không tạo được link thanh toán, vui lòng thử lại" }
   }
 }
 
-/** Re-checks a booking's payment with PayOS (used when returning from checkout). */
-export async function syncPayment(bookingId: unknown): Promise<ActionResult<{ status: BookingStatus }>> {
+const syncSourceSchema = z.enum(["return", "manual"])
+
+/**
+ * Re-checks a booking's payment with PayOS.
+ * `source`: "return" = automatic check after PayOS redirects back,
+ * "manual" = the buyer pressed "Tôi đã chuyển khoản".
+ */
+export async function syncPayment(
+  bookingId: unknown,
+  source: unknown = "manual",
+): Promise<ActionResult<{ status: BookingStatus }>> {
+  const src = syncSourceSchema.safeParse(source)
+  if (!src.success) return { ok: false, error: "Dữ liệu không hợp lệ" }
+
   const own = await getOwnBooking(bookingId)
   if (!own.ok) return { ok: false, error: own.error }
   const { booking, supabase } = own
@@ -205,9 +212,15 @@ export async function syncPayment(bookingId: unknown): Promise<ActionResult<{ st
   }
 
   try {
-    await settleFromPayOS(booking.payment_order_code)
+    await settlePayment(booking.payment_order_code, src.data, booking.id)
   } catch (err) {
-    console.error("[payos] syncPayment failed:", err)
+    await logPayment({
+      source: src.data,
+      result: "ERROR",
+      bookingId: booking.id,
+      orderCode: booking.payment_order_code,
+      message: errorText(err),
+    })
     return { ok: false, error: "Chưa kiểm tra được trạng thái thanh toán, vui lòng thử lại" }
   }
 
@@ -224,7 +237,7 @@ export async function cancelBooking(bookingId: unknown): Promise<ActionResult> {
   // Close the PayOS link first so the user can't pay after the tickets are released.
   if (booking.status === "pending" && booking.payment_order_code) {
     try {
-      const status = await settleFromPayOS(booking.payment_order_code)
+      const status = await settlePayment(booking.payment_order_code, "cancel", booking.id)
       if (status === "PAID") {
         revalidatePath("/my-tickets")
         return { ok: false, error: "Đơn này đã được thanh toán nên không thể huỷ" }
@@ -233,13 +246,22 @@ export async function cancelBooking(bookingId: unknown): Promise<ActionResult> {
         await getPayOS().paymentRequests.cancel(booking.payment_order_code, "Khách huỷ đơn")
       }
     } catch (err) {
-      console.error("[payos] cancel check failed:", err)
+      await logPayment({
+        source: "cancel",
+        result: "ERROR",
+        bookingId: booking.id,
+        orderCode: booking.payment_order_code,
+        message: errorText(err),
+      })
       return { ok: false, error: "Chưa kiểm tra được trạng thái thanh toán, vui lòng thử lại" }
     }
   }
 
   const { error } = await supabase.rpc("cancel_booking", { p_booking_id: booking.id })
   if (error) return { ok: false, error: mapRpcError(error.message) }
+  if (booking.payment_order_code) {
+    await logPayment({ source: "cancel", result: "CANCELLED", bookingId: booking.id, orderCode: booking.payment_order_code })
+  }
 
   revalidatePath("/my-tickets")
   revalidatePath("/", "layout")

@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { href: "/events?category=%C3%82m%20nh%E1%BA%A1c", label: "Âm nhạc" },
   { href: "/events?category=H%E1%BB%99i%20th%E1%BA%A3o", label: "Hội thảo" },
   { href: "/my-tickets", label: "Vé của tôi" },
+  { href: "/payment-history", label: "Lịch sử thanh toán" },
 ]
 
 const pillCta =

@@ -25,7 +25,7 @@ export function PaymentReturn() {
     handled.current = true
 
     void (async () => {
-      const res = await syncPayment(bookingId)
+      const res = await syncPayment(bookingId, "return")
       if (!res.ok) toast.error(res.error)
       else if (res.data.status === "paid") toast.success("Thanh toán thành công! Vé điện tử đã sẵn sàng.")
       else if (cancelled) toast.info("Bạn đã huỷ thanh toán. Đơn vẫn được giữ, bạn có thể thanh toán lại.")

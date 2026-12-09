@@ -45,6 +45,9 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 Luồng: Đặt vé → giữ vé (`pending`) → chuyển sang trang QR của PayOS → khi tiền về, webhook (hoặc lúc người mua quay lại trang *Vé của tôi*, server hỏi trực tiếp PayOS) gọi `confirm_booking_payment` → `paid` + mã QR vé. Trình duyệt không bao giờ tự đánh dấu đã thanh toán được. Link thanh toán hết hạn sau 15 phút; bấm *Thanh toán* lại sẽ tạo link mới.
 
+### Cập nhật database khi có migration mới
+Mỗi file mới trong `supabase/migrations/` phải được chạy trên Supabase Cloud (`npm run db:push`, hoặc dán nội dung vào SQL Editor). Ví dụ trang admin cần `20261209000000_admin_payment_logs.sql`.
+
 ## Cấu trúc chính
 
 | Đường dẫn | Vai trò |
@@ -58,6 +61,9 @@ Luồng: Đặt vé → giữ vé (`pending`) → chuyển sang trang QR của P
 | `src/lib/ai/{tools,prompts}.ts` | Tools `searchEvents`, `getEventDetails`, `getMyBookings` + system prompt chống bịa đặt |
 | `src/app/api/chat/route.ts` | Endpoint streaming cho chatbot |
 | `src/lib/payos.ts` + `src/app/api/payos/webhook/route.ts` | Tạo link thanh toán PayOS, nhận webhook (kiểm tra chữ ký) |
+| `src/lib/payment-log.ts` | Ghi mọi bước thanh toán vào bảng `payment_logs` (xem tại `/admin/logs`) |
+| `src/app/admin/` | Quản trị: tổng quan, sự kiện + hạng vé, đơn hàng, log thanh toán |
+| `src/app/(main)/payment-history/` | Lịch sử thanh toán của người dùng |
 | `src/components/chatbot/` | `ChatWidget`, `ChatMessage` |
 
 ## Ghi chú

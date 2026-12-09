@@ -20,7 +20,18 @@ const dateShort = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh",
 })
 
+const dateTimeSeconds = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZone: "Asia/Ho_Chi_Minh",
+})
+
 export const formatPrice = (value: number) => currency.format(value)
+export const formatDateTimeSeconds = (iso: string) => dateTimeSeconds.format(new Date(iso))
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
 export const formatDateShort = (iso: string) => dateShort.format(new Date(iso))
 

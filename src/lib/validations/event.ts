@@ -42,6 +42,10 @@ export const ticketTypeSchema = z.object({
 
 export type TicketTypeInput = z.infer<typeof ticketTypeSchema>
 
+export const ticketTypeUpdateSchema = ticketTypeSchema.extend({ id: z.guid() })
+
+export type TicketTypeUpdateInput = z.infer<typeof ticketTypeUpdateSchema>
+
 export const eventSearchSchema = z.object({
   keyword: z.string().trim().max(100).optional(),
   category: z.string().trim().max(50).optional(),

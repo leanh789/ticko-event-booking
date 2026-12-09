@@ -5,6 +5,7 @@ import Link from "next/link"
 import QRCode from "qrcode"
 import { Suspense } from "react"
 
+import { AccountTabs } from "@/components/events/account-tabs"
 import { BookingActions } from "@/components/events/booking-actions"
 import { PaymentReturn } from "@/components/events/payment-return"
 import { requireUser } from "@/lib/auth"
@@ -28,6 +29,7 @@ export default function MyTicketsPage() {
         <p className="text-sm text-foreground/70">— Tài khoản</p>
         <h1 className="font-display text-5xl tracking-tight md:text-7xl">Vé của tôi</h1>
       </div>
+      <AccountTabs active="tickets" />
       <Suspense fallback={null}>
         <PaymentReturn />
       </Suspense>
@@ -53,14 +55,57 @@ async function BookingList() {
     )
   }
 
+  // Cancelled orders live in /payment-history so this page only shows
+  // what still matters: orders to pay and tickets to use.
+  const pending = bookings.filter((b) => b.status === "pending")
+  const paid = bookings.filter((b) => b.status === "paid")
+  const cancelledCount = bookings.length - pending.length - paid.length
+
   return (
-    <ul className="space-y-4">
-      {bookings.map((b) => (
-        <li key={b.id}>
-          <BookingCard booking={b} />
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-10">
+      {pending.length > 0 && (
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">
+            Chờ thanh toán <span className="text-muted-foreground">({pending.length})</span>
+          </h2>
+          <ul className="space-y-4">
+            {pending.map((b) => (
+              <li key={b.id} id={b.id}>
+                <BookingCard booking={b} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">
+          Vé đã thanh toán <span className="text-muted-foreground">({paid.length})</span>
+        </h2>
+        {paid.length > 0 ? (
+          <ul className="space-y-4">
+            {paid.map((b) => (
+              <li key={b.id} id={b.id}>
+                <BookingCard booking={b} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-[28px] bg-muted/60 p-8 text-center text-sm text-muted-foreground">
+            Chưa có vé nào đã thanh toán.
+          </p>
+        )}
+      </section>
+
+      {cancelledCount > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {cancelledCount} đơn đã huỷ —{" "}
+          <Link href="/payment-history?tab=cancelled" className="underline underline-offset-4">
+            xem trong Lịch sử thanh toán
+          </Link>
+        </p>
+      )}
+    </div>
   )
 }
 

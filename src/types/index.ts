@@ -19,6 +19,15 @@ export type BookingWithDetails = Booking & {
   })[]
 }
 
+export type PaymentLog = Tables<"payment_logs">
+
+/** Order row for the admin pages: who booked, which event, how many tickets. */
+export type AdminBooking = Booking & {
+  events: Pick<Event, "title" | "slug" | "start_time"> | null
+  profiles: Pick<Profile, "full_name"> | null
+  booking_items: { quantity: number; ticket_types: Pick<TicketType, "name"> | null }[]
+}
+
 /** Uniform result shape returned by every Server Action. */
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }

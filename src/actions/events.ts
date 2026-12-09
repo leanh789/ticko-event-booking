@@ -7,13 +7,13 @@ import { z } from "zod"
 import { requireAdmin } from "@/lib/auth"
 import { fromDateTimeLocal } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
-import { eventSchema, ticketTypeSchema } from "@/lib/validations/event"
+import { eventSchema, ticketTypeSchema, ticketTypeUpdateSchema } from "@/lib/validations/event"
 import type { ActionResult } from "@/types"
 
 function revalidateEvents(slug?: string) {
   revalidatePath("/")
   revalidatePath("/events")
-  revalidatePath("/admin")
+  revalidatePath("/admin", "layout")
   if (slug) revalidatePath(`/events/${slug}`)
 }
 
@@ -90,7 +90,7 @@ export async function deleteEvent(id: unknown): Promise<ActionResult> {
   }
 
   revalidateEvents()
-  redirect("/admin")
+  redirect("/admin/events")
 }
 
 export async function createTicketType(input: unknown): Promise<ActionResult> {
@@ -130,6 +130,39 @@ export async function deleteTicketType(id: unknown, eventId: unknown): Promise<A
   }
 
   revalidatePath(`/admin/events/${ids.data.eventId}`)
+  revalidateEvents()
+  return { ok: true, data: undefined }
+}
+
+/**
+ * Edit a ticket type's name / price / total. Goes through the
+ * `update_ticket_type` RPC so available_quantity shifts by the same delta
+ * and can never drop below what is already sold or held.
+ */
+export async function updateTicketType(input: unknown): Promise<ActionResult> {
+  await requireAdmin()
+  const parsed = ticketTypeUpdateSchema.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: "Dữ liệu không hợp lệ", fieldErrors: z.flattenError(parsed.error).fieldErrors }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("update_ticket_type", {
+    p_id: parsed.data.id,
+    p_name: parsed.data.name,
+    p_price: parsed.data.price,
+    p_total_quantity: parsed.data.totalQuantity,
+  })
+  if (error) {
+    if (error.message.startsWith("TOTAL_BELOW_SOLD:")) {
+      const sold = error.message.slice("TOTAL_BELOW_SOLD:".length)
+      return { ok: false, error: `Đã bán/giữ ${sold} vé — tổng số lượng không được nhỏ hơn ${sold}` }
+    }
+    if (error.message === "NOT_ADMIN") return { ok: false, error: "Bạn không có quyền quản trị" }
+    return { ok: false, error: error.message }
+  }
+
+  revalidatePath(`/admin/events/${parsed.data.eventId}`)
   revalidateEvents()
   return { ok: true, data: undefined }
 }

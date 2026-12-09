@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { publicEnv } from "@/lib/env"
 import type { Database } from "@/types/database.types"
 
-const PROTECTED_PREFIXES = ["/my-tickets", "/admin"]
+const PROTECTED_PREFIXES = ["/my-tickets", "/payment-history", "/admin"]
 const AUTH_PAGES = ["/login", "/register"]
 
 /**

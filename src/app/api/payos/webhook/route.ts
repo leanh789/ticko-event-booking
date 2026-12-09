@@ -2,6 +2,7 @@ import { WebhookError } from "@payos/node"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
+import { errorText, logPayment } from "@/lib/payment-log"
 import { confirmPayment, getPayOS } from "@/lib/payos"
 
 // Envelope shape check only. `data` stays loose: the signature covers every
@@ -46,10 +47,12 @@ export async function POST(request: Request) {
     data = await getPayOS().webhooks.verify(parsed.data)
   } catch (err) {
     if (err instanceof WebhookError) {
+      // Console only: unsigned requests can come from anyone, so persisting
+      // them would let a spammer fill the payment_logs table.
       console.warn("[payos] webhook rejected: invalid signature")
       return Response.json({ error: "Invalid signature" }, { status: 400 })
     }
-    console.error("[payos] webhook verify failed:", err)
+    await logPayment({ source: "webhook", result: "ERROR", message: `verify: ${errorText(err)}` })
     return Response.json({ error: "Server error" }, { status: 500 })
   }
 
@@ -58,17 +61,34 @@ export async function POST(request: Request) {
   if (data.code === "00") {
     try {
       const result = await confirmPayment(data.orderCode, data.amount, data.reference)
-      console.info(
-        `[payos] webhook order=${data.orderCode} amount=${data.amount} ref=${data.reference} → ${result}`,
-      )
+      await logPayment({
+        source: "webhook",
+        result,
+        orderCode: data.orderCode,
+        amount: data.amount,
+        reference: data.reference,
+      })
       if (result === "PAID") revalidatePath("/my-tickets")
     } catch (err) {
-      console.error("[payos] webhook confirm failed:", err)
+      await logPayment({
+        source: "webhook",
+        result: "ERROR",
+        orderCode: data.orderCode,
+        amount: data.amount,
+        reference: data.reference,
+        message: `confirm: ${errorText(err)}`,
+      })
       // 5xx makes PayOS retry later.
       return Response.json({ error: "Server error" }, { status: 500 })
     }
   } else {
-    console.info(`[payos] webhook order=${data.orderCode} code=${data.code} (${data.desc}) → ignored`)
+    await logPayment({
+      source: "webhook",
+      result: "IGNORED",
+      orderCode: data.orderCode,
+      amount: data.amount,
+      message: `PayOS code ${data.code}: ${data.desc}`,
+    })
   }
 
   return Response.json({ success: true })

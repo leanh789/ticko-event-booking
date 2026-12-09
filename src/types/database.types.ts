@@ -161,6 +161,50 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_logs: {
+        Row: {
+          amount: number | null
+          booking_id: string | null
+          created_at: string
+          id: number
+          message: string | null
+          order_code: number | null
+          reference: string | null
+          result: string
+          source: string
+        }
+        Insert: {
+          amount?: number | null
+          booking_id?: string | null
+          created_at?: string
+          id?: never
+          message?: string | null
+          order_code?: number | null
+          reference?: string | null
+          result: string
+          source: string
+        }
+        Update: {
+          amount?: number | null
+          booking_id?: string | null
+          created_at?: string
+          id?: never
+          message?: string | null
+          order_code?: number | null
+          reference?: string | null
+          result?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_logs_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -236,6 +280,10 @@ export type Database = {
       create_booking: {
         Args: { p_event_id: string; p_items: Json }
         Returns: string
+      }
+      update_ticket_type: {
+        Args: { p_id: string; p_name: string; p_price: number; p_total_quantity: number }
+        Returns: undefined
       }
       is_admin: {
         Args: never
