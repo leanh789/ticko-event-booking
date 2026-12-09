@@ -110,7 +110,7 @@ src/
 │   ├── auth.ts                    # getCurrentUser, requireUser, requireAdmin
 │   ├── format.ts                  # định dạng tiền, ngày giờ (Asia/Ho_Chi_Minh)
 │   ├── theme-script.ts            # script inline đặt theme trước khi trang hiện (dùng ở app/layout.tsx)
-│   └── theme.ts                   # hook useTheme() (client): đọc/đổi theme, lưu localStorage
+│   └── theme.ts                   # hook useTheme() (client): theme đang hiện + chế độ đã chọn (light/dark/system)
 └── types/                         # database.types.ts (Supabase) + index.ts (type dẫn xuất)
 scripts/payos-webhook.mjs          # npm run payos:webhook -- <url>: đăng ký Webhook URL với PayOS
 supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
@@ -133,7 +133,7 @@ supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
   * Màu luôn dùng token (`bg-background`, `text-foreground`, `bg-muted`, `border`…). Token tối định nghĩa trong `.dark` ở `globals.css`.
   * Màu cố định (vd. `text-emerald-700`) phải kèm biến thể tối (`dark:text-emerald-400`).
   * Utility tự viết có màu cố định cần nhánh `:where(.dark) &` (xem `hero-panel`, `glass`).
-  * Theme lưu ở `localStorage` (`theme`), chưa chọn thì theo hệ điều hành. Không đọc theme bằng cookie ở server (sẽ làm mất static prerender).
+  * Người dùng chọn **Sáng / Tối / Theo hệ thống** từ menu `ThemeToggle` bất cứ lúc nào. Sáng/Tối lưu ở `localStorage` (`theme`); "Theo hệ thống" xoá giá trị đã lưu để theo hệ điều hành. Không đọc theme bằng cookie ở server (sẽ làm mất static prerender).
   * Component cần biết theme dùng `useTheme()` từ `@/lib/theme`. Chỉ đổi icon thì dùng class `dark:` để tránh lệch hydration.
 
 ### 4.2. Quy tắc Bảo mật & Supabase
@@ -208,7 +208,7 @@ Chọn vé → createBooking (RPC create_booking: giữ vé, đơn pending)
 * **Trang quản trị mở rộng:** tab Tổng quan / Sự kiện / Đơn hàng / Log thanh toán; doanh thu thực; sửa hạng vé an toàn (`update_ticket_type`); admin kiểm tra thanh toán với PayOS.
 * **Log thanh toán bền vững:** bảng `payment_logs` + `logPayment()` ở mọi bước (webhook, return, manual, admin, checkout, cancel).
 * **Trang người dùng:** tách "Lịch sử thanh toán" khỏi "Vé của tôi"; Vé của tôi chỉ còn đơn chờ và vé đã thanh toán.
-* **Giao diện sáng/tối:** nút đổi theme ở Navbar và trang admin, không nháy khi tải trang, đồng bộ giữa các tab, toast theo theme.
+* **Giao diện sáng/tối:** menu Sáng / Tối / Theo hệ thống ở Navbar và trang admin, không nháy khi tải trang, đồng bộ giữa các tab, toast theo theme.
 
 ### Việc còn mở
 * Tự huỷ đơn `pending` quá hạn để trả vé về kho (cần `pg_cron` hoặc job định kỳ).

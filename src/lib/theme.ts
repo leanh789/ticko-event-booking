@@ -18,14 +18,38 @@ import { THEME_CHANGE_EVENT as CHANGE_EVENT, THEME_STORAGE_KEY, type Theme } fro
 
 export type { Theme }
 
+/** What the user picked: a fixed theme, or follow the operating system. */
+export type ThemeMode = Theme | "system"
+
+function systemTheme(): Theme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+}
+
 function readTheme(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light"
 }
 
+function readMode(): ThemeMode {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    return stored === "light" || stored === "dark" ? stored : "system"
+  } catch {
+    return "system"
+  }
+}
+
+function paint(theme: Theme) {
+  const root = document.documentElement
+  root.classList.toggle("dark", theme === "dark")
+  root.style.colorScheme = theme
+}
+
 function subscribe(onChange: () => void) {
+  // Another tab changed the setting: apply it here too.
   const onStorage = (e: StorageEvent) => {
-    // Another tab changed the theme: apply it here too.
-    if (e.key === THEME_STORAGE_KEY && e.newValue) applyTheme(e.newValue as Theme, false)
+    if (e.key !== THEME_STORAGE_KEY) return
+    paint(readMode() === "system" ? systemTheme() : (readMode() as Theme))
+    onChange()
   }
   window.addEventListener(CHANGE_EVENT, onChange)
   window.addEventListener("storage", onStorage)
@@ -35,25 +59,25 @@ function subscribe(onChange: () => void) {
   }
 }
 
-function applyTheme(theme: Theme, persist = true) {
-  const root = document.documentElement
-  root.classList.toggle("dark", theme === "dark")
-  root.style.colorScheme = theme
-  if (persist) {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme)
-    } catch {
-      // Private mode / storage disabled: theme still applies for this page.
-    }
+/** Saves the choice and applies it. "system" clears the saved value so the OS setting wins. */
+function setMode(mode: ThemeMode) {
+  try {
+    if (mode === "system") localStorage.removeItem(THEME_STORAGE_KEY)
+    else localStorage.setItem(THEME_STORAGE_KEY, mode)
+  } catch {
+    // Private mode / storage disabled: the theme still applies to this page.
   }
+  paint(mode === "system" ? systemTheme() : mode)
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
 /**
- * Current theme + setter. Renders "light" on the server and during hydration,
- * then the real value — no hydration mismatch.
+ * `theme`: what is shown now (light/dark). `mode`: the user's setting
+ * (light/dark/system). Server + hydration render "light"/"system", then the
+ * real values — no hydration mismatch.
  */
-export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
+export function useTheme(): { theme: Theme; mode: ThemeMode; setMode: (m: ThemeMode) => void } {
   const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => "light")
-  return { theme, setTheme: applyTheme }
+  const mode = useSyncExternalStore<ThemeMode>(subscribe, readMode, () => "system")
+  return { theme, mode, setMode }
 }
