@@ -18,6 +18,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project rules
 
-Read `quy_t_c_ki_n_tr_c_d_n_ai_context.md` (architecture, DB schema, security & AI chatbot rules) before changing code.
+Read `docs/README.md` (index of the architecture docs: tech stack, DB schema, security, payment & AI chatbot rules) and the relevant files in `docs/` before changing code.
 
-After finishing any new feature or structural change (new route/page/action, migration, RPC, dependency, env var, integration, or changed rule/flow), update `quy_t_c_ki_n_tr_c_d_n_ai_context.md` before reporting back: follow the `update-architecture-doc` skill (`.claude/skills/update-architecture-doc/SKILL.md`). Skip it for small bug fixes, styling, or copy changes.
+After finishing any new feature or structural change (new route/page/action, migration, RPC, dependency, env var, integration, or changed rule/flow), update the relevant files in `docs/` before reporting back: follow the `update-architecture-doc` skill (`.claude/skills/update-architecture-doc/SKILL.md`). Skip it for small bug fixes, styling, or copy changes.

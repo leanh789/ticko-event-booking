@@ -1,7 +1,7 @@
 # Ticko — Event Booking Platform + AI Chatbot
 
 Next.js 16 (App Router, Cache Components) · Tailwind v4 + shadcn/ui · Supabase · Vercel AI SDK v7 + Gemini.
-Kiến trúc & quy tắc: xem [`quy_t_c_ki_n_tr_c_d_n_ai_context.md`](./quy_t_c_ki_n_tr_c_d_n_ai_context.md).
+Kiến trúc & quy tắc: xem [`docs/`](./docs/README.md).
 
 ## Chạy local
 

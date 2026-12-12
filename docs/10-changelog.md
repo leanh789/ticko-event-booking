@@ -1,0 +1,17 @@
+[← Mục lục](./README.md)
+
+# Nhật ký thay đổi (đã làm)
+
+* **Khởi tạo:** đặt vé, AI chatbot, giao diện mobile, CRUD sự kiện cơ bản, RPC chống overselling.
+* **Sửa lỗi Next 16:** `Date.now()` khi prerender (thêm `await io()` trong `createClient`); validate ID đổi `z.uuid()` → `z.guid()` (seed dùng ID không chuẩn RFC).
+* **Tích hợp PayOS:** thay mock payment bằng link thanh toán QR, webhook có chữ ký, kiểm tra lại khi khách quay về, huỷ link khi huỷ đơn, hết hạn link sau 15 phút, script đăng ký webhook. Đã test thanh toán thật trên local và production, và đăng ký webhook cho production.
+* **Trang quản trị mở rộng:** tab Tổng quan / Sự kiện / Đơn hàng / Log thanh toán; doanh thu thực; sửa hạng vé an toàn (`update_ticket_type`); admin kiểm tra thanh toán với PayOS.
+* **Log thanh toán bền vững:** bảng `payment_logs` + `logPayment()` ở mọi bước (webhook, return, manual, admin, checkout, cancel).
+* **Trang người dùng:** tách "Lịch sử thanh toán" khỏi "Vé của tôi"; Vé của tôi chỉ còn đơn chờ và vé đã thanh toán.
+* **Giao diện sáng/tối:** menu Sáng / Tối / Theo hệ thống ở Navbar và trang admin, không nháy khi tải trang, đồng bộ giữa các tab, toast theo theme.
+* **Tách tài liệu kiến trúc:** file `quy_t_c_ki_n_tr_c_d_n_ai_context.md` được chia thành các file theo chủ đề trong `docs/` (mục lục `docs/README.md`).
+
+## Việc còn mở
+* Tự huỷ đơn `pending` quá hạn để trả vé về kho (cần `pg_cron` hoặc job định kỳ).
+* Trang đang mở chưa tự cập nhật khi webhook về (cần Supabase Realtime hoặc polling).
+* Gửi email vé sau khi thanh toán.
