@@ -12,7 +12,7 @@ Chọn vé → createBooking (RPC create_booking: giữ vé, đơn pending)
 ```
 
 ## Trang người dùng
-* **Vé của tôi** (`/my-tickets`): đơn chờ thanh toán (Thanh toán, Tôi đã chuyển khoản, Huỷ đơn) và vé đã thanh toán (mã QR).
+* **Vé của tôi** (`/my-tickets`): đơn chờ thanh toán (Thanh toán, Tôi đã chuyển khoản, Huỷ đơn) và vé đã thanh toán (mã QR). Khi còn đơn chờ, trang tự refresh mỗi 5 giây để đổi sang "đã thanh toán" khi webhook về.
 * **Lịch sử thanh toán** (`/payment-history`): tổng đã chi, các giao dịch thành công (thời điểm trả, mã giao dịch), đơn đã huỷ.
 
 ## Trang quản trị (`/admin`, chỉ role `admin`)
