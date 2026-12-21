@@ -3,7 +3,7 @@
 # Thiết kế Database (Supabase Schema)
 
 Migrations trong `supabase/migrations/` (chạy theo thứ tự tên file):
-`20261205000000_init.sql` → `20261205000001_grants.sql` → `20261205000002_payos.sql` → `20261209000000_admin_payment_logs.sql`.
+`20261205000000_init.sql` → `20261205000001_grants.sql` → `20261205000002_payos.sql` → `20261209000000_admin_payment_logs.sql` → `20261222000000_fix_booking_insert.sql`.
 
 1. **`profiles`** (mở rộng từ `auth.users`, tạo tự động bằng trigger khi đăng ký)
    * `id` (uuid, PK, ref `auth.users`), `full_name`, `avatar_url`, `role` (`user` | `admin`), `created_at`
@@ -20,6 +20,7 @@ Migrations trong `supabase/migrations/` (chạy theo thứ tự tên file):
    * `id` (uuid, PK), `user_id` (FK → `profiles.id`), `event_id` (FK → `events.id`)
    * `total_amount` (numeric), `status` (`pending` | `paid` | `cancelled`), `qr_code` (mã vé), `created_at`
    * Thanh toán PayOS: `payment_order_code` (bigint, unique, khớp `orderCode` của PayOS), `payment_link_id`, `payment_checkout_url`, `payment_expires_at`, `payment_reference` (mã giao dịch ngân hàng), `paid_at`
+   * Không có quyền `INSERT` trực tiếp cho `authenticated` (xem [05-security.md](./05-security.md)) — chỉ tạo được qua RPC `create_booking`.
 
 5. **`booking_items`** (chi tiết vé trong đơn)
    * `id` (uuid, PK), `booking_id` (FK → `bookings.id`), `ticket_type_id` (FK → `ticket_types.id`), `quantity`, `unit_price`

@@ -10,6 +10,7 @@
 * **Trang người dùng:** tách "Lịch sử thanh toán" khỏi "Vé của tôi"; Vé của tôi chỉ còn đơn chờ và vé đã thanh toán.
 * **Giao diện sáng/tối:** menu Sáng / Tối / Theo hệ thống ở Navbar và trang admin, không nháy khi tải trang, đồng bộ giữa các tab, toast theo theme.
 * **Tách tài liệu kiến trúc:** file `quy_t_c_ki_n_tr_c_d_n_ai_context.md` được chia thành các file theo chủ đề trong `docs/` (mục lục `docs/README.md`).
+* **Vá lỗ hổng tự tạo đơn "đã thanh toán":** `20261222000000_fix_booking_insert.sql` thu hồi quyền `INSERT` trực tiếp trên `bookings`/`booking_items` của user — trước đó policy RLS chỉ kiểm tra `user_id` nên ai đăng nhập cũng chèn được một dòng với `status = 'paid'` và `qr_code` tự đặt, bỏ qua RPC `create_booking` và PayOS. Đặt vé giờ chỉ còn một đường: RPC `create_booking`.
 
 ## Việc còn mở
 * Tự huỷ đơn `pending` quá hạn để trả vé về kho (cần `pg_cron` hoặc job định kỳ).
