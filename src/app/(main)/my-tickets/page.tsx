@@ -7,6 +7,7 @@ import { Suspense } from "react"
 
 import { AccountTabs } from "@/components/events/account-tabs"
 import { BookingActions } from "@/components/events/booking-actions"
+import { PendingPoller } from "@/components/events/pending-poller"
 import { PaymentReturn } from "@/components/events/payment-return"
 import { requireUser } from "@/lib/auth"
 import { getMyBookings } from "@/lib/data/events"
@@ -63,6 +64,7 @@ async function BookingList() {
 
   return (
     <div className="space-y-10">
+      {pending.length > 0 && <PendingPoller />}
       {pending.length > 0 && (
         <section className="space-y-4">
           <h2 className="text-xl font-semibold">
