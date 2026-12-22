@@ -42,7 +42,7 @@ Migrations trong `supabase/migrations/` (chạy theo thứ tự tên file):
 | `cancel_booking(p_booking_id)` | authenticated (chủ đơn) | Huỷ đơn `pending`, trả vé về kho |
 | `confirm_booking_payment(p_order_code, p_amount, p_reference)` | **chỉ service_role** | Khoá đơn theo `payment_order_code`, kiểm tra trạng thái và số tiền, rồi chuyển `paid` + tạo `qr_code`. Idempotent |
 | `update_ticket_type(p_id, p_name, p_price, p_total_quantity)` | admin (`is_admin()`) | Sửa hạng vé, dịch `available_quantity` theo cùng độ lệch, không cho tổng < số đã bán/giữ |
-| `expire_booking(p_booking_id)` | **chỉ service_role** | Khoá đơn, nếu còn `pending` thì huỷ và trả vé về kho. Trả `EXPIRED` / `NOT_PENDING` / `NOT_FOUND`. Cron gọi sau khi đã hỏi PayOS |
+| `expire_booking(p_booking_id, p_expected_order_code)` | **chỉ service_role** | Khoá đơn; nếu còn `pending` và `payment_order_code` vẫn bằng mã cron đã kiểm với PayOS thì huỷ và trả vé về kho. Trả `EXPIRED` / `NOT_PENDING` / `NOT_FOUND` / `CHANGED` (khách vừa tạo link mới → bỏ qua). Cron gọi sau khi đã hỏi PayOS |
 | `check_in_booking(p_qr_code)` | admin (`is_admin()` kiểm tra bên trong) | `UPDATE … WHERE status='paid' AND checked_in_at IS NULL` (nguyên tử) → `OK`; ngược lại `ALREADY_USED` / `NOT_PAID` / `NOT_FOUND` / `FORBIDDEN` + thông tin đơn (jsonb) |
 | `is_admin()` | anon, authenticated | Helper cho RLS |
 

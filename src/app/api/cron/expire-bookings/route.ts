@@ -59,7 +59,10 @@ export async function GET(request: Request) {
         }
       }
 
-      const { data, error: rpcError } = await admin.rpc("expire_booking", { p_booking_id: b.id })
+      const { data, error: rpcError } = await admin.rpc("expire_booking", {
+        p_booking_id: b.id,
+        p_expected_order_code: b.payment_order_code,
+      })
       if (rpcError) throw new Error(rpcError.message)
       if (data === "EXPIRED") {
         summary.expired++
@@ -71,7 +74,17 @@ export async function GET(request: Request) {
           message: "Tự huỷ đơn quá hạn, vé đã trả về kho",
         })
       } else {
+        // NOT_PENDING (paid/cancelled meanwhile) or CHANGED (buyer created a new link).
         summary.skipped++
+        if (data === "CHANGED") {
+          await logPayment({
+            source: "cron",
+            result: "EXPIRE_SKIPPED",
+            bookingId: b.id,
+            orderCode: b.payment_order_code,
+            message: "Link thanh toán đã đổi trong lúc xử lý: không huỷ",
+          })
+        }
       }
     } catch (err) {
       summary.failed++

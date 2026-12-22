@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import { z } from "zod"
 
@@ -8,7 +9,7 @@ import { BookingStatusBadge } from "@/components/admin/status-badges"
 import { Pagination } from "@/components/shared/pagination"
 import { listBookingsAdmin } from "@/lib/data/admin"
 import { formatDateTimeSeconds, formatPrice } from "@/lib/format"
-import { PAGE_SIZE, parsePage, totalPages } from "@/lib/pagination"
+import { PAGE_SIZE, pageHref, parsePage, totalPages } from "@/lib/pagination"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Đơn hàng" }
@@ -57,6 +58,7 @@ async function BookingTable({ searchParams }: Pick<PageProps<"/admin/bookings">,
     page,
   })
   const pages = totalPages(count, PAGE_SIZE)
+  if (page > pages) redirect(pageHref("/admin/bookings", { status: filters.status, order: filters.order }, pages))
 
   return (
     <div className="space-y-4">

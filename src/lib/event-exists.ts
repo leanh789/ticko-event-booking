@@ -4,7 +4,12 @@ const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export function eventSlugFromPath(pathname: string): string | null {
   const m = /^\/events\/([^/]+)\/?$/.exec(pathname)
   if (!m) return null
-  const slug = decodeURIComponent(m[1])
+  let slug: string
+  try {
+    slug = decodeURIComponent(m[1])
+  } catch {
+    return null // malformed %-escape: let the page handle it, never throw in the proxy
+  }
   return slug.length <= 160 && SLUG_RE.test(slug) ? slug : null
 }
 
@@ -13,15 +18,16 @@ export function eventSlugFromPath(pathname: string): string | null {
  * event URL gets a real HTTP 404 (streamed pages can't change status after the
  * shell is sent). Returns `true` (= don't block) on any error or missing config:
  * the page itself still calls notFound().
- * Uses the service-role key when available so drafts are not reported missing
- * to admins; the page applies RLS for what is actually shown.
+ * Uses only the publishable (anon) key, so RLS applies: drafts look "missing"
+ * here. The proxy therefore skips this check for signed-in users (admins may
+ * preview drafts) and the page applies the real access rules.
  */
 export async function eventSlugExists(
   slug: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return true
   try {
     const res = await fetchImpl(

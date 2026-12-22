@@ -14,13 +14,16 @@ describe("eventSlugFromPath", () => {
     expect(eventSlugFromPath("/events/Bad_Slug")).toBeNull()
     expect(eventSlugFromPath("/events/a%2Fb")).toBeNull()
   })
+  it("does not throw on malformed percent-escapes", () => {
+    expect(eventSlugFromPath("/events/%E0%A4%A")).toBeNull()
+    expect(eventSlugFromPath("/events/%")).toBeNull()
+  })
 })
 
 describe("eventSlugExists", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co")
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "pub")
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "")
   })
   afterEach(() => vi.unstubAllEnvs())
 
@@ -29,6 +32,14 @@ describe("eventSlugExists", () => {
   it("false only when PostgREST returns an empty list", async () => {
     expect(await eventSlugExists("abc", reply([]))).toBe(false)
     expect(await eventSlugExists("abc", reply([{ id: "1" }]))).toBe(true)
+  })
+  it("uses the publishable key, never the service-role key", async () => {
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service-secret")
+    const f = reply([{ id: "1" }])
+    await eventSlugExists("abc", f)
+    const init = (f.mock.calls[0] as unknown as [string, RequestInit])[1]
+    expect(JSON.stringify(init.headers)).toContain("pub")
+    expect(JSON.stringify(init.headers)).not.toContain("service-secret")
   })
   it("passes through on HTTP or network errors", async () => {
     expect(await eventSlugExists("abc", reply({ message: "boom" }, false))).toBe(true)

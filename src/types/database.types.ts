@@ -280,7 +280,7 @@ export type Database = {
         Returns: string
       }
       expire_booking: {
-        Args: { p_booking_id: string }
+        Args: { p_booking_id: string; p_expected_order_code?: number | null }
         Returns: string
       }
       check_in_booking: {

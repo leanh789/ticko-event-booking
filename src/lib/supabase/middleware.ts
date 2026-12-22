@@ -52,7 +52,7 @@ export async function updateSession(request: NextRequest) {
 
   // Unknown event slug → real HTTP 404 (notFound() inside a streamed page would answer 200).
   const slug = eventSlugFromPath(pathname)
-  if (slug && !(await eventSlugExists(slug))) {
+  if (slug && !isSignedIn && !(await eventSlugExists(slug))) {
     const notFound = NextResponse.rewrite(new URL("/__not-found", request.url), { status: 404 })
     response.cookies.getAll().forEach((c) => notFound.cookies.set(c))
     return notFound

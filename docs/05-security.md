@@ -12,5 +12,5 @@
 * **Chống Overselling:** kiểm tra và trừ `available_quantity` bắt buộc qua RPC có `FOR UPDATE` (`create_booking`, `update_ticket_type`).
 * **Cron:** `/api/cron/expire-bookings` chỉ chạy khi header `Authorization: Bearer ${CRON_SECRET}` khớp (so sánh `timingSafeEqual`); `CRON_SECRET` chưa đặt → luôn 401. `expire_booking` chỉ service_role gọi được.
 * **Soát vé:** `check_in_booking` cho `authenticated` gọi nhưng tự kiểm `is_admin()` (không phải admin → `FORBIDDEN`); `anon` bị thu hồi quyền. `bookings` không có quyền `UPDATE` cho user nên không tự đặt `checked_in_at`.
-* **Proxy kiểm slug:** `src/lib/event-exists.ts` gọi PostgREST bằng service role (nếu có) chỉ để biết slug có tồn tại; lỗi/thiếu khoá thì cho qua, trang vẫn tự `notFound()`.
+* **Proxy kiểm slug:** `src/lib/event-exists.ts` gọi PostgREST bằng **publishable key** (RLS áp dụng, không dùng service role trong proxy) để biết slug có tồn tại. Bỏ qua kiểm tra khi người dùng đã đăng nhập (admin xem nháp) và khi lỗi/thiếu khoá; trang vẫn tự `notFound()`. Slug nháp với khách ẩn danh trả 404 giống slug không tồn tại.
 * **Email vé:** gửi qua Resend REST, khoá `RESEND_API_KEY` chỉ server; địa chỉ người nhận lấy bằng `auth.admin.getUserById` (service role), nội dung email được escape HTML.

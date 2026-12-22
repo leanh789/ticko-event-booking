@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import { z } from "zod"
 
@@ -7,7 +8,7 @@ import { LOG_RESULT_HINT, LOG_SOURCE_LABEL, LogResultBadge } from "@/components/
 import { Pagination } from "@/components/shared/pagination"
 import { listPaymentLogs } from "@/lib/data/admin"
 import { formatDateTimeSeconds, formatPrice } from "@/lib/format"
-import { PAGE_SIZE, parsePage, totalPages } from "@/lib/pagination"
+import { PAGE_SIZE, pageHref, parsePage, totalPages } from "@/lib/pagination"
 import { PAYMENT_LOG_SOURCES } from "@/lib/payment-log"
 import { cn } from "@/lib/utils"
 
@@ -57,6 +58,7 @@ async function LogTable({ searchParams }: Pick<PageProps<"/admin/logs">, "search
     page,
   })
   const pages = totalPages(total, PAGE_SIZE)
+  if (page > pages) redirect(pageHref("/admin/logs", { source: filters.source, problems: filters.problems, order: filters.order }, pages))
 
   const chip = (active: boolean) =>
     cn("rounded-full px-3 py-1.5 font-medium", active ? "bg-foreground text-background" : "bg-muted hover:bg-muted/70")

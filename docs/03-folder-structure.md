@@ -54,7 +54,7 @@ src/
 └── types/                         # database.types.ts (Supabase) + index.ts (type dẫn xuất)
 docs/                              # Tài liệu kiến trúc & quy tắc (mục lục: docs/README.md)
 scripts/payos-webhook.mjs          # npm run payos:webhook -- <url>: đăng ký Webhook URL với PayOS
-vercel.json                        # Cron */10 phút gọi /api/cron/expire-bookings
+vercel.json                        # Cron 1 lần/ngày (03:00 UTC, giới hạn gói Hobby) gọi /api/cron/expire-bookings
 vitest.config.ts, .github/workflows/ci.yml
 supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
 ```

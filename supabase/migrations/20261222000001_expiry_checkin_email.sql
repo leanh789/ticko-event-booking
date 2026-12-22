@@ -18,9 +18,14 @@ create index if not exists bookings_pending_created_idx
 -- RPC: expire_booking — service_role only (called by the cron route AFTER
 -- the PayOS link was verified unpaid / cancelled). Cancels a pending
 -- booking and returns its tickets to stock, atomically.
--- Returns: EXPIRED | NOT_PENDING | NOT_FOUND
+-- p_expected_order_code = the payment_order_code the caller verified with
+-- PayOS (null if the booking had no link).
+-- Returns: EXPIRED | NOT_PENDING | NOT_FOUND | CHANGED
 -- ---------------------------------------------------------------------
-create or replace function public.expire_booking(p_booking_id uuid)
+create or replace function public.expire_booking(
+  p_booking_id uuid,
+  p_expected_order_code bigint default null
+)
 returns text
 language plpgsql
 security definer
@@ -28,9 +33,10 @@ set search_path = ''
 as $$
 declare
   v_status public.booking_status;
+  v_order_code bigint;
   v_item record;
 begin
-  select status into v_status
+  select status, payment_order_code into v_status, v_order_code
   from public.bookings
   where id = p_booking_id
   for update;
@@ -41,6 +47,12 @@ begin
 
   if v_status <> 'pending' then
     return 'NOT_PENDING';
+  end if;
+
+  -- startPayment may have created a NEW link after the cron checked the old
+  -- one: never cancel a booking whose payment link changed meanwhile.
+  if v_order_code is distinct from p_expected_order_code then
+    return 'CHANGED';
   end if;
 
   update public.bookings set status = 'cancelled' where id = p_booking_id;
@@ -59,8 +71,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.expire_booking(uuid) from public, anon, authenticated;
-grant execute on function public.expire_booking(uuid) to service_role;
+revoke execute on function public.expire_booking(uuid, bigint) from public, anon, authenticated;
+grant execute on function public.expire_booking(uuid, bigint) to service_role;
 
 grant update on public.ticket_types to service_role;
 
