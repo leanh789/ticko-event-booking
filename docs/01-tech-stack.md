@@ -18,6 +18,10 @@
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Supabase client (bị RLS giới hạn) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server-only** | Xác nhận thanh toán, ghi `payment_logs` (bỏ qua RLS) |
-| `AI_API_KEY`, `AI_MODEL` | Server-only | Gemini |
+| `AI_API_KEY`, `AI_MODEL`, `AI_FALLBACK_MODEL` | Server-only | Gemini; model dự phòng (mặc định `gemini-3.1-flash-lite`) khi model chính quá tải |
+| `CRON_SECRET` | Server-only | Bearer secret cho `/api/cron/expire-bookings` (Vercel Cron). Chưa đặt → route từ chối mọi request |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Server-only | Gửi email vé qua Resend. Chưa đặt → bỏ qua gửi mail (chỉ cảnh báo console) |
+
+**Kiểm thử & CI:** Vitest (`npm test`, file `src/**/*.test.ts`); `.github/workflows/ci.yml` chạy `npm ci`, lint, typecheck, test, build cho mỗi pull request và push lên `master`.
 | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Server-only | Tạo link, tra cứu đơn, kiểm tra chữ ký webhook |
 | `APP_URL` | Server-only, tuỳ chọn | Địa chỉ PayOS đưa khách về; bỏ trống thì dùng domain đang truy cập |

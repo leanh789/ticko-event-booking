@@ -6,6 +6,7 @@
 src/
 ├── proxy.ts                       # (Next 16 "middleware") refresh session, chặn route cần đăng nhập
 ├── app/
+│   ├── robots.ts, sitemap.ts      # SEO: robots.txt, sitemap.xml
 │   ├── (auth)/                    # /login, /register
 │   ├── (main)/                    # Trang người dùng (có Navbar, Footer, ChatWidget)
 │   │   ├── page.tsx               # Trang chủ
@@ -16,15 +17,17 @@ src/
 │   │   ├── page.tsx               # Tổng quan: doanh thu thật, vé đã bán, đơn chờ, sự cố
 │   │   ├── events/                # Danh sách, thêm (/new), sửa + xoá + quản lý hạng vé (/[id])
 │   │   ├── bookings/              # Tất cả đơn hàng, lọc trạng thái, tìm mã PayOS, "Kiểm tra PayOS"
-│   │   └── logs/                  # Log thanh toán (payment_logs), lọc nguồn / sự cố / mã đơn
+│   │   ├── checkin/               # Soát vé: nhập/quét mã QR, đánh dấu đã sử dụng
+│   └── logs/                  # Log thanh toán (payment_logs), lọc nguồn / sự cố / mã đơn
 │   └── api/
-│       ├── chat/route.ts          # Streaming AI chatbot
+│       ├── chat/route.ts          # Streaming AI chatbot (model dự phòng khi quá tải)
+│       ├── cron/expire-bookings/route.ts # Cron: tự huỷ đơn pending quá hạn (Bearer CRON_SECRET)
 │       └── payos/webhook/route.ts # Nhận webhook PayOS (POST, kiểm tra chữ ký)
 ├── actions/                       # Server Actions
 │   ├── auth.ts                    # login, register, logout
 │   ├── booking.ts                 # createBooking, startPayment, syncPayment, cancelBooking
 │   ├── events.ts                  # CRUD sự kiện + hạng vé (admin)
-│   └── admin.ts                   # adminCheckPayment
+│   └── admin.ts                   # adminCheckPayment, checkInTicket
 ├── components/
 │   ├── ui/                        # shadcn/ui
 │   ├── shared/                    # Navbar, Footer, EventCard, Logo, ThemeToggle
@@ -38,6 +41,11 @@ src/
 │   ├── ai/                        # tools.ts, prompts.ts
 │   ├── validations/               # Zod schema: auth, booking, event
 │   ├── payos.ts                   # getPayOS, confirmPayment, settlePayment
+│   ├── text.ts, pagination.ts     # chuẩn hoá tiếng Việt không dấu; phân trang ?page=
+│   ├── email.ts, email-template.ts # gửi email vé (Resend), dựng nội dung
+│   ├── event-exists.ts            # proxy kiểm tra slug để trả 404 thật
+│   ├── cron-auth.ts, payos-sample.ts, site.ts
+│   ├── __tests__/                 # Vitest
 │   ├── payment-log.ts             # logPayment → payment_logs + console
 │   ├── auth.ts                    # getCurrentUser, requireUser, requireAdmin
 │   ├── format.ts                  # định dạng tiền, ngày giờ (Asia/Ho_Chi_Minh)
@@ -46,5 +54,7 @@ src/
 └── types/                         # database.types.ts (Supabase) + index.ts (type dẫn xuất)
 docs/                              # Tài liệu kiến trúc & quy tắc (mục lục: docs/README.md)
 scripts/payos-webhook.mjs          # npm run payos:webhook -- <url>: đăng ký Webhook URL với PayOS
+vercel.json                        # Cron */10 phút gọi /api/cron/expire-bookings
+vitest.config.ts, .github/workflows/ci.yml
 supabase/migrations/, seed.sql     # Schema, RLS, RPC, dữ liệu mẫu
 ```

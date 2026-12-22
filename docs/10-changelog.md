@@ -13,6 +13,8 @@
 * **Tự cập nhật đơn `pending`:** `/my-tickets` polling 5 giây (`PendingPoller`, `router.refresh()`) khi còn đơn chờ thanh toán, tạm dừng khi tab ẩn, tự dừng khi hết đơn chờ.
 * **Vá lỗ hổng tự tạo đơn "đã thanh toán":** `20261222000000_fix_booking_insert.sql` thu hồi quyền `INSERT` trực tiếp trên `bookings`/`booking_items` của user — trước đó policy RLS chỉ kiểm tra `user_id` nên ai đăng nhập cũng chèn được một dòng với `status = 'paid'` và `qr_code` tự đặt, bỏ qua RPC `create_booking` và PayOS. Đặt vé giờ chỉ còn một đường: RPC `create_booking`.
 
+* **Sửa các issue mở (#2–#8, #10, #11):** link PayOS không bị thay khi đang xử lý/thiếu tiền (#2); tìm kiếm không dấu (#3); phân trang và số liệu đủ dữ liệu (#4); model AI dự phòng + nút thử lại (#5); cron tự huỷ đơn quá hạn (#6); soát vé `/admin/checkin` (#7); email vé qua Resend (#8); Vitest + GitHub Actions CI (#10); robots/sitemap/404 thật (#11). Migration mới: `20261222000001_expiry_checkin_email.sql` (**cần chạy trên Supabase Cloud**).
+
 ## Việc còn mở
-* Tự huỷ đơn `pending` quá hạn để trả vé về kho (cần `pg_cron` hoặc job định kỳ).
-* Gửi email vé sau khi thanh toán.
+* Quét QR bằng camera ở trang soát vé (hiện chỉ nhập tay / máy quét).
+* Test DB tự động cho các RPC (xem hướng dẫn kiểm thử đồng thời trong `02-database.md`).

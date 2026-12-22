@@ -10,3 +10,7 @@
 * **Không lộ khoá bí mật:** `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `PAYOS_*` chỉ dùng phía server, không bao giờ gắn tiền tố `NEXT_PUBLIC_`, không commit `.env.local`. File dùng service role phải `import "server-only"`.
 * **Service role chỉ dùng khi bắt buộc:** chỉ trong `src/lib/supabase/admin.ts`, cho luồng thanh toán (webhook không có session) và ghi log. Trang admin đọc dữ liệu bằng client thường + RLS `is_admin()`.
 * **Chống Overselling:** kiểm tra và trừ `available_quantity` bắt buộc qua RPC có `FOR UPDATE` (`create_booking`, `update_ticket_type`).
+* **Cron:** `/api/cron/expire-bookings` chỉ chạy khi header `Authorization: Bearer ${CRON_SECRET}` khớp (so sánh `timingSafeEqual`); `CRON_SECRET` chưa đặt → luôn 401. `expire_booking` chỉ service_role gọi được.
+* **Soát vé:** `check_in_booking` cho `authenticated` gọi nhưng tự kiểm `is_admin()` (không phải admin → `FORBIDDEN`); `anon` bị thu hồi quyền. `bookings` không có quyền `UPDATE` cho user nên không tự đặt `checked_in_at`.
+* **Proxy kiểm slug:** `src/lib/event-exists.ts` gọi PostgREST bằng service role (nếu có) chỉ để biết slug có tồn tại; lỗi/thiếu khoá thì cho qua, trang vẫn tự `notFound()`.
+* **Email vé:** gửi qua Resend REST, khoá `RESEND_API_KEY` chỉ server; địa chỉ người nhận lấy bằng `auth.admin.getUserById` (service role), nội dung email được escape HTML.
