@@ -125,6 +125,23 @@ export async function startPayment(
         revalidatePath("/my-tickets")
         return { ok: true, data: { checkoutUrl: null } }
       }
+      if (status === "UNDERPAID" || status === "PROCESSING") {
+        // Money may be on its way into the old link: never replace it.
+        await logPayment({
+          source: "checkout",
+          result: `BLOCKED_${status}`,
+          bookingId: booking.id,
+          orderCode: booking.payment_order_code,
+          message: "Không tạo link mới vì link cũ đang có giao dịch chưa hoàn tất",
+        })
+        return {
+          ok: false,
+          error:
+            status === "UNDERPAID"
+              ? "Đơn này đã chuyển thiếu tiền nên chưa thể tạo link mới. Vui lòng liên hệ hỗ trợ để được xử lý."
+              : "Giao dịch của đơn này đang được xử lý. Vui lòng đợi ít phút rồi kiểm tra lại, đừng thanh toán lại.",
+        }
+      }
       if (status === "PENDING") {
         await getPayOS().paymentRequests.cancel(booking.payment_order_code, "Tạo link thanh toán mới")
       }
@@ -161,7 +178,9 @@ export async function startPayment(
       expiredAt: expiresAt,
     })
 
-    const { error } = await admin
+    // Only store the link if nobody replaced payment_order_code meanwhile
+    // (two tabs / double click). Otherwise the loser must not leave a live link.
+    let update = admin
       .from("bookings")
       .update({
         payment_order_code: orderCode,
@@ -171,9 +190,14 @@ export async function startPayment(
       })
       .eq("id", booking.id)
       .eq("status", "pending")
-    if (error) {
-      await getPayOS().paymentRequests.cancel(orderCode).catch(() => undefined)
-      throw new Error(error.message)
+    update = booking.payment_order_code
+      ? update.eq("payment_order_code", booking.payment_order_code)
+      : update.is("payment_order_code", null)
+    const { data: saved, error } = await update.select("id")
+    if (error || !saved || saved.length === 0) {
+      await getPayOS().paymentRequests.cancel(orderCode, "Link bị thay thế").catch(() => undefined)
+      if (error) throw new Error(error.message)
+      return { ok: false, error: "Đơn hàng vừa được cập nhật ở nơi khác, vui lòng thử lại" }
     }
 
     await logPayment({ source: "checkout", result: "LINK_CREATED", bookingId: booking.id, orderCode, amount })
