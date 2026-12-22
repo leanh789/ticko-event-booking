@@ -3,19 +3,24 @@ import "server-only"
 import { io } from "next/cache"
 
 import { createClient } from "@/lib/supabase/server"
+import { matchesKeyword } from "@/lib/text"
 import type { EventSearchInput } from "@/lib/validations/event"
 import type { BookingWithDetails, Event, EventWithTickets } from "@/types"
 
-/** Escape characters that have meaning inside PostgREST `ilike` / `or` filters. */
-function sanitizeKeyword(keyword: string) {
-  return keyword.replace(/[%_,().*\\]/g, " ").trim()
-}
+/** Page size of the public events list. */
+export const EVENTS_PAGE_SIZE = 12
 
-/** Published, upcoming events (RLS also restricts non-admins to published). */
-export async function searchEvents(
+/**
+ * Published, upcoming events (RLS also restricts non-admins to published).
+ * The keyword is matched in JS, accent-insensitively ("ha noi" finds "Hà Nội"),
+ * so no DB extension/migration is needed. Returns the requested page plus the
+ * total number of matches.
+ */
+export async function searchEventsPage(
   filters: EventSearchInput = {},
-  limit = 24,
-): Promise<EventWithTickets[]> {
+  page = 1,
+  pageSize = EVENTS_PAGE_SIZE,
+): Promise<{ events: EventWithTickets[]; total: number }> {
   const supabase = await createClient()
   // "Now" must be read at request time, never baked into a prerender.
   await io()
@@ -26,14 +31,7 @@ export async function searchEvents(
     .eq("status", "published")
     .gte("end_time", new Date().toISOString())
     .order("start_time", { ascending: true })
-    .limit(limit)
 
-  const keyword = filters.keyword ? sanitizeKeyword(filters.keyword) : ""
-  if (keyword) {
-    query = query.or(
-      `title.ilike.%${keyword}%,description.ilike.%${keyword}%,location.ilike.%${keyword}%`,
-    )
-  }
   if (filters.category) query = query.eq("category", filters.category)
   if (filters.date) {
     const dayStart = new Date(`${filters.date}T00:00:00+07:00`)
@@ -43,7 +41,22 @@ export async function searchEvents(
 
   const { data, error } = await query
   if (error) throw new Error(error.message)
-  return data
+
+  const keyword = filters.keyword?.trim()
+  const matched = keyword
+    ? data.filter((e) => matchesKeyword([e.title, e.description, e.location], keyword))
+    : data
+  const start = (page - 1) * pageSize
+  return { events: matched.slice(start, start + pageSize), total: matched.length }
+}
+
+/** First `limit` upcoming events matching the filters (used by the chatbot). */
+export async function searchEvents(
+  filters: EventSearchInput = {},
+  limit = 24,
+): Promise<EventWithTickets[]> {
+  const { events } = await searchEventsPage(filters, 1, limit)
+  return events
 }
 
 export async function getEventBySlug(slug: string): Promise<EventWithTickets | null> {

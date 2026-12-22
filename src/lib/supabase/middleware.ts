@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
 import { publicEnv } from "@/lib/env"
+import { eventSlugExists, eventSlugFromPath } from "@/lib/event-exists"
 import type { Database } from "@/types/database.types"
 
 const PROTECTED_PREFIXES = ["/my-tickets", "/payment-history", "/admin"]
@@ -47,6 +48,14 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/"
     url.search = ""
     return NextResponse.redirect(url)
+  }
+
+  // Unknown event slug → real HTTP 404 (notFound() inside a streamed page would answer 200).
+  const slug = eventSlugFromPath(pathname)
+  if (slug && !isSignedIn && !(await eventSlugExists(slug))) {
+    const notFound = NextResponse.rewrite(new URL("/__not-found", request.url), { status: 404 })
+    response.cookies.getAll().forEach((c) => notFound.cookies.set(c))
+    return notFound
   }
 
   return response

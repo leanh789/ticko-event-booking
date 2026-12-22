@@ -2,6 +2,7 @@ import "server-only"
 
 import { PayOS, type PaymentLinkStatus } from "@payos/node"
 
+import { sendTicketEmail } from "@/lib/email"
 import { logPayment, type PaymentLogSource } from "@/lib/payment-log"
 import { createAdminClient } from "@/lib/supabase/admin"
 
@@ -52,6 +53,8 @@ export async function confirmPayment(
     // Money received but booking not fulfilled → needs manual refund / review.
     console.error(`[payos] order ${orderCode}: ${result} (amount ${amount}, ref ${reference})`)
   }
+  // Email the ticket only on the transition to paid (never for ALREADY_PAID duplicates).
+  if (result === "PAID") await sendTicketEmail(orderCode)
   return result
 }
 

@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react"
 import { ArrowUp, Sparkles, Square, X } from "lucide-react"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 
+import { AI_OVERLOADED_MESSAGE } from "@/lib/ai/fallback"
 import type { ChatUIMessage } from "@/lib/ai/tools"
 import { cn } from "@/lib/utils"
 
@@ -18,7 +19,7 @@ const SUGGESTIONS = [
 export function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState("")
-  const { messages, sendMessage, status, stop, error, clearError } = useChat<ChatUIMessage>()
+  const { messages, sendMessage, regenerate, status, stop, error, clearError } = useChat<ChatUIMessage>()
   const scrollRef = useRef<HTMLDivElement>(null)
   const busy = status === "submitted" || status === "streaming"
 
@@ -39,6 +40,13 @@ export function ChatWidget() {
     clearError()
     void sendMessage({ text: value })
     setInput("")
+  }
+
+  const overloaded = error?.message.includes(AI_OVERLOADED_MESSAGE) ?? false
+
+  function retry() {
+    clearError()
+    void regenerate()
   }
 
   function onSubmit(e: FormEvent) {
@@ -115,9 +123,20 @@ export function ChatWidget() {
           )}
 
           {error && (
-            <p className="rounded-2xl bg-destructive/10 px-4 py-2 text-sm text-destructive">
-              Có lỗi xảy ra, vui lòng thử lại.
-            </p>
+            <div role="alert" className="space-y-2 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <p>
+                {overloaded
+                  ? "Trợ lý đang quá tải, vui lòng thử lại sau ít phút."
+                  : "Có lỗi xảy ra, vui lòng thử lại."}
+              </p>
+              <button
+                type="button"
+                onClick={retry}
+                className="rounded-full border border-destructive/40 px-3 py-1 text-xs font-semibold hover:bg-destructive/10"
+              >
+                Thử lại
+              </button>
+            </div>
           )}
         </div>
 

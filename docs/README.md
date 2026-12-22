@@ -2,7 +2,7 @@
 
 Bộ tài liệu này mô tả kiến trúc hệ thống, cơ sở dữ liệu và các quy tắc lập trình bắt buộc cho dự án đặt vé sự kiện **Ticko**, có tích hợp trợ lý ảo AI và thanh toán PayOS. Mỗi file chỉ nói về một chủ đề.
 
-> Cập nhật lần cuối: 12/12/2026. Production: https://ticko-event-booking.vercel.app
+> Cập nhật lần cuối: 22/12/2026. Production: https://ticko-event-booking.vercel.app
 
 ## Mục lục
 

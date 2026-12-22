@@ -2,7 +2,7 @@ import "server-only"
 
 import { createAdminClient } from "@/lib/supabase/admin"
 
-export const PAYMENT_LOG_SOURCES = ["webhook", "return", "manual", "admin", "checkout", "cancel"] as const
+export const PAYMENT_LOG_SOURCES = ["webhook", "return", "manual", "admin", "checkout", "cancel", "cron"] as const
 export type PaymentLogSource = (typeof PAYMENT_LOG_SOURCES)[number]
 
 export type PaymentLogEntry = {

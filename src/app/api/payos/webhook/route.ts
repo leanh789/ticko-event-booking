@@ -4,6 +4,7 @@ import { z } from "zod"
 
 import { errorText, logPayment } from "@/lib/payment-log"
 import { confirmPayment, getPayOS } from "@/lib/payos"
+import { isPayosSampleWebhook } from "@/lib/payos-sample"
 
 // Envelope shape check only. `data` stays loose: the signature covers every
 // field PayOS sends, so unknown keys must reach verify() untouched.
@@ -63,7 +64,8 @@ export async function POST(request: Request) {
       const result = await confirmPayment(data.orderCode, data.amount, data.reference)
       await logPayment({
         source: "webhook",
-        result,
+        // The registration sample never matches a booking: not a problem.
+        result: result === "NOT_FOUND" && isPayosSampleWebhook(data) ? "SAMPLE" : result,
         orderCode: data.orderCode,
         amount: data.amount,
         reference: data.reference,

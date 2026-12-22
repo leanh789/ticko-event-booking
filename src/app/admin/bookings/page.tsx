@@ -1,12 +1,15 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 import { z } from "zod"
 
 import { CheckPaymentButton } from "@/components/admin/check-payment-button"
 import { BookingStatusBadge } from "@/components/admin/status-badges"
+import { Pagination } from "@/components/shared/pagination"
 import { listBookingsAdmin } from "@/lib/data/admin"
 import { formatDateTimeSeconds, formatPrice } from "@/lib/format"
+import { PAGE_SIZE, pageHref, parsePage, totalPages } from "@/lib/pagination"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Đơn hàng" }
@@ -48,8 +51,14 @@ async function BookingTable({ searchParams }: Pick<PageProps<"/admin/bookings">,
   const sp = await searchParams
   const parsed = filterSchema.safeParse({ status: first(sp.status), order: first(sp.order) })
   const filters = parsed.success ? parsed.data : {}
-  const bookings = await listBookingsAdmin({ status: filters.status, orderCode: filters.order })
-  const total = bookings.filter((b) => b.status === "paid").reduce((s, b) => s + Number(b.total_amount), 0)
+  const page = parsePage(sp.page)
+  const { rows: bookings, total: count, paidTotal: total } = await listBookingsAdmin({
+    status: filters.status,
+    orderCode: filters.order,
+    page,
+  })
+  const pages = totalPages(count, PAGE_SIZE)
+  if (page > pages) redirect(pageHref("/admin/bookings", { status: filters.status, order: filters.order }, pages))
 
   return (
     <div className="space-y-4">
@@ -84,7 +93,7 @@ async function BookingTable({ searchParams }: Pick<PageProps<"/admin/bookings">,
       </div>
 
       <p className="text-sm text-muted-foreground">
-        {bookings.length} đơn{bookings.length === 200 ? " (hiển thị 200 đơn mới nhất)" : ""} · Đã thu{" "}
+        {count} đơn · Đã thu{" "}
         <span className="font-semibold text-foreground">{formatPrice(total)}</span>
       </p>
 
@@ -149,6 +158,7 @@ async function BookingTable({ searchParams }: Pick<PageProps<"/admin/bookings">,
           </tbody>
         </table>
       </div>
+      <Pagination path="/admin/bookings" params={{ status: filters.status, order: filters.order }} page={page} pages={pages} />
     </div>
   )
 }

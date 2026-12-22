@@ -66,6 +66,10 @@ Mỗi file mới trong `supabase/migrations/` phải được chạy trên Supab
 | `src/app/(main)/payment-history/` | Lịch sử thanh toán của người dùng |
 | `src/components/chatbot/` | `ChatWidget`, `ChatMessage` |
 
+| `src/app/api/cron/expire-bookings/` + `vercel.json` | Cron tự huỷ đơn pending quá hạn (cần `CRON_SECRET`) |
+| `src/lib/email.ts` | Email vé sau thanh toán (Resend: `RESEND_API_KEY`, `EMAIL_FROM`) |
+| `src/lib/__tests__/`, `.github/workflows/ci.yml` | Vitest (`npm test`) và CI lint/typecheck/test/build |
+
 ## Ghi chú
 - Với Cache Components, mọi component đọc `cookies()`/Supabase phải nằm trong `<Suspense>`.
 - `next.config.ts` cho phép ảnh banner từ mọi host HTTPS; hãy thu hẹp `remotePatterns` khi lên production.

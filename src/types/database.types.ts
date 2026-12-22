@@ -64,6 +64,8 @@ export type Database = {
           payment_order_code: number | null
           payment_reference: string | null
           paid_at: string | null
+          checked_in_at: string | null
+          ticket_emailed_at: string | null
           created_at: string
           event_id: string
           id: string
@@ -79,6 +81,8 @@ export type Database = {
           payment_order_code?: number | null
           payment_reference?: string | null
           paid_at?: string | null
+          checked_in_at?: string | null
+          ticket_emailed_at?: string | null
           created_at?: string
           event_id: string
           id?: string
@@ -94,6 +98,8 @@ export type Database = {
           payment_order_code?: number | null
           payment_reference?: string | null
           paid_at?: string | null
+          checked_in_at?: string | null
+          ticket_emailed_at?: string | null
           created_at?: string
           event_id?: string
           id?: string
@@ -272,6 +278,14 @@ export type Database = {
       confirm_booking_payment: {
         Args: { p_amount: number; p_order_code: number; p_reference: string }
         Returns: string
+      }
+      expire_booking: {
+        Args: { p_booking_id: string; p_expected_order_code?: number | null }
+        Returns: string
+      }
+      check_in_booking: {
+        Args: { p_qr_code: string }
+        Returns: Json
       }
       cancel_booking: {
         Args: { p_booking_id: string }

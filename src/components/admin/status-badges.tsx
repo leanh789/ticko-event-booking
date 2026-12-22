@@ -29,7 +29,12 @@ export function EventStatusBadge({ status }: { status: EventStatus }) {
 export const LOG_RESULT_HINT: Record<string, string> = {
   PAID: "Xác nhận thanh toán, đã cấp vé",
   ALREADY_PAID: "Đơn đã được xác nhận trước đó (bình thường)",
-  NOT_FOUND: "Không có đơn khớp mã (vd. webhook mẫu khi đăng ký)",
+  NOT_FOUND: "Có thanh toán nhưng không có đơn khớp mã — kiểm tra / hoàn tiền",
+  SAMPLE: "Webhook mẫu của PayOS khi đăng ký URL (bình thường)",
+  BLOCKED_UNDERPAID: "Không tạo link mới vì link cũ khách chuyển thiếu — cần xử lý",
+  BLOCKED_PROCESSING: "Không tạo link mới vì link cũ đang xử lý",
+  EXPIRED: "Tự huỷ đơn quá hạn, vé đã trả về kho",
+  EXPIRE_SKIPPED: "Bỏ qua huỷ đơn quá hạn (đã thanh toán / đang xử lý)",
   BOOKING_CANCELLED: "Tiền về nhưng đơn đã huỷ — cần hoàn tiền",
   AMOUNT_MISMATCH: "Khách trả thiếu tiền — cần xử lý",
   LINK_CREATED: "Đã tạo link thanh toán",
@@ -46,7 +51,7 @@ export const LOG_RESULT_HINT: Record<string, string> = {
 
 function resultTone(result: string): string {
   if (result === "PAID") return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-  if (["ERROR", "BOOKING_CANCELLED", "AMOUNT_MISMATCH", "PAYOS_UNDERPAID", "PAYOS_FAILED"].includes(result)) {
+  if (["ERROR", "NOT_FOUND", "BOOKING_CANCELLED", "AMOUNT_MISMATCH", "PAYOS_UNDERPAID", "PAYOS_FAILED", "BLOCKED_UNDERPAID"].includes(result)) {
     return "bg-destructive/10 text-destructive"
   }
   if (["LINK_CREATED", "PAYOS_PENDING", "PAYOS_PROCESSING"].includes(result)) return "bg-sky-500/15 text-sky-700 dark:text-sky-400"
@@ -68,4 +73,5 @@ export const LOG_SOURCE_LABEL: Record<string, string> = {
   admin: "Admin kiểm tra",
   checkout: "Tạo thanh toán",
   cancel: "Huỷ đơn",
+  cron: "Tự huỷ đơn quá hạn",
 }

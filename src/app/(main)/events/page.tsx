@@ -1,9 +1,12 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
 import { EventFilters } from "@/components/events/event-filters"
 import { EventCard, EventGridSkeleton } from "@/components/shared/event-card"
-import { searchEvents } from "@/lib/data/events"
+import { Pagination } from "@/components/shared/pagination"
+import { EVENTS_PAGE_SIZE, searchEventsPage } from "@/lib/data/events"
+import { pageHref, parsePage, totalPages } from "@/lib/pagination"
 import { eventSearchSchema } from "@/lib/validations/event"
 
 export const metadata: Metadata = { title: "Sự kiện" }
@@ -35,7 +38,10 @@ async function Results({ searchParams }: Pick<PageProps<"/events">, "searchParam
     date: first(sp.date),
   })
   const filters = parsed.success ? parsed.data : {}
-  const events = await searchEvents(filters, 48)
+  const page = parsePage(sp.page)
+  const { events, total } = await searchEventsPage(filters, page, EVENTS_PAGE_SIZE)
+  const pages = totalPages(total, EVENTS_PAGE_SIZE)
+  if (page > pages) redirect(pageHref("/events", filters, pages))
 
   return (
     <div className="space-y-8">
@@ -51,6 +57,7 @@ async function Results({ searchParams }: Pick<PageProps<"/events">, "searchParam
           ))}
         </div>
       )}
+      <Pagination path="/events" params={filters} page={page} pages={pages} />
     </div>
   )
 }
