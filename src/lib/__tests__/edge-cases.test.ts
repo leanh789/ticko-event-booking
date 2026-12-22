@@ -90,8 +90,7 @@ describe("event slug path parsing", () => {
     expect(eventSlugFromPath("/events/a-b-1/")).toBe("a-b-1")
   })
   // BUG (src/lib/event-exists.ts:7): decodeURIComponent throws URIError -> proxy returns HTTP 500.
-  // it.fails documents it; flip to it() once fixed.
-  it.fails("does not throw on malformed percent-encoding", () => {
+  it("does not throw on malformed percent-encoding", () => {
     expect(() => eventSlugFromPath("/events/%E0%A4%A")).not.toThrow()
   })
   it("rejects over-long slugs", () => {
