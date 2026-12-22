@@ -4,8 +4,10 @@ import { Suspense } from "react"
 import { z } from "zod"
 
 import { LOG_RESULT_HINT, LOG_SOURCE_LABEL, LogResultBadge } from "@/components/admin/status-badges"
+import { Pagination } from "@/components/shared/pagination"
 import { listPaymentLogs } from "@/lib/data/admin"
 import { formatDateTimeSeconds, formatPrice } from "@/lib/format"
+import { PAGE_SIZE, parsePage, totalPages } from "@/lib/pagination"
 import { PAYMENT_LOG_SOURCES } from "@/lib/payment-log"
 import { cn } from "@/lib/utils"
 
@@ -47,11 +49,14 @@ async function LogTable({ searchParams }: Pick<PageProps<"/admin/logs">, "search
     order: first(sp.order),
   })
   const filters = parsed.success ? parsed.data : {}
-  const logs = await listPaymentLogs({
+  const page = parsePage(sp.page)
+  const { rows: logs, total } = await listPaymentLogs({
     source: filters.source,
     problemsOnly: filters.problems === "1",
     orderCode: filters.order,
+    page,
   })
+  const pages = totalPages(total, PAGE_SIZE)
 
   const chip = (active: boolean) =>
     cn("rounded-full px-3 py-1.5 font-medium", active ? "bg-foreground text-background" : "bg-muted hover:bg-muted/70")
@@ -133,6 +138,12 @@ async function LogTable({ searchParams }: Pick<PageProps<"/admin/logs">, "search
           </tbody>
         </table>
       </div>
+      <Pagination
+        path="/admin/logs"
+        params={{ source: filters.source, problems: filters.problems, order: filters.order }}
+        page={page}
+        pages={pages}
+      />
     </div>
   )
 }
