@@ -8,7 +8,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Skip static files, images, the AI chat stream and the PayOS webhook (no session).
-    "/((?!_next/static|_next/image|favicon.ico|api/chat|api/payos|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    // Skip static files, images, the AI chat stream, the PayOS webhook and cron (no session).
+    "/((?!_next/static|_next/image|favicon.ico|api/chat|api/payos|api/cron|.*\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

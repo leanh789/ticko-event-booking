@@ -9,6 +9,7 @@ const TABS = [
   { href: "/admin", label: "Tổng quan", exact: true },
   { href: "/admin/events", label: "Sự kiện" },
   { href: "/admin/bookings", label: "Đơn hàng" },
+  { href: "/admin/checkin", label: "Soát vé" },
   { href: "/admin/logs", label: "Log thanh toán" },
 ]
 
